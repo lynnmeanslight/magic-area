@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { address, assertAccountExists, getTransactionDecoder, lamports } from '@solana/kit'
 import { LiteSVM, FailedTransactionMetadata } from 'litesvm'
-import { Keypair, Transaction } from '@solana/web3.js'
+import { Keypair, PublicKey, Transaction } from '@solana/web3.js'
+import { DEVNET_PROGRAM_ID } from '../src/config'
 import { createIx, matchIx } from '../src/devnet'
 import { engine } from '../src/game'
 const path = process.env.MAGIC_AREA_SBF || 'program/prebuilt/magic_area.so'
@@ -24,7 +25,7 @@ test('match creation derives a different delegated account for each nonce', () =
 })
 test('compiled Solana program executes signed first turn and rejects duplicate and unauthorized actions', () => {
   const vm = new LiteSVM()
-  const id = random(),
+  const id = new PublicKey(DEVNET_PROGRAM_ID),
     host = Keypair.generate(),
     guest = Keypair.generate()
   const binary = readFileSync(path)

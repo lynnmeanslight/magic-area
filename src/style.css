@@ -910,6 +910,10 @@ input {
   border: 1px solid #7767a6;
   border-radius: 8px;
 }
+dialog a {
+  color: #77f4ef;
+  font-size: 14px;
+}
 .modes {
   display: flex;
   margin: 18px 0;

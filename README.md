@@ -22,9 +22,11 @@ For a portable practice demo, run `npm run portable` and open `dist/Magic-Area.h
 
 ## Solana devnet
 
-**Deployment is required.** No public program ID is bundled. The Solana program and client were built and tested locally. Live MagicBlock validator compatibility, VRF fulfillment, wallet signing, and settlement still require an end-to-end devnet check. Use test SOL only.
+The wallet dialog defaults to [`CvT5uAYfJP73csxanhR3bnhpnJQPf6FRwh4o7q3mfDkK`](https://explorer.solana.com/address/CvT5uAYfJP73csxanhR3bnhpnJQPf6FRwh4o7q3mfDkK?cluster=devnet). To play using that deployment, run `npm run dev`, connect a wallet with devnet SOL, choose **CPU** and click **Create match**. The host signs **Roll energy** after delegation. No environment file or new deployment is required for this address.
 
-### Deploy the prebuilt sBPF v3 program
+To check the program account from the Solana CLI, run `solana program show --url devnet CvT5uAYfJP73csxanhR3bnhpnJQPf6FRwh4o7q3mfDkK`. Live VRF requests and settlement require a match on devnet. Use test SOL only.
+
+### Optional deployment to a different program ID
 
 Use the Solana CLI 4.0+ and a dedicated devnet wallet with enough test SOL for rent and fees. The default CLI wallet pays for deployment. The program keypair determines the program address. Keep both private.
 

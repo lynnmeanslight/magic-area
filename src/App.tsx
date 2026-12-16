@@ -39,6 +39,7 @@ import {
 } from './game'
 import { Fighter, IconArt, Portrait, Role, Versus } from './art'
 import type { Session, Player } from './devnet'
+import { DEVNET_PROGRAM_ID } from './config'
 
 type Panel = 'Heroes' | 'Battle log' | 'How to play' | 'Devnet' | 'New battle' | 'Result' | 'Hero'
 const nav = [
@@ -88,7 +89,7 @@ export default function App({ game }: { game: Engine }) {
   const [pending, setPending] = useState(false),
     [settled, setSettled] = useState(false)
   const [address, setAddress] = useState(''),
-    [program, setProgram] = useState(import.meta.env.VITE_PROGRAM_ID || '')
+    [program, setProgram] = useState(import.meta.env.VITE_PROGRAM_ID?.trim() || DEVNET_PROGRAM_ID)
   const [mode, setMode] = useState<'CPU' | 'Invite' | 'Resume'>('CPU'),
     [guest, setGuest] = useState('')
   const lastMatch = useRef('')
@@ -448,8 +449,7 @@ export default function App({ game }: { game: Engine }) {
       <>
         <p>
           Play on Solana devnet using MagicBlock Ephemeral Rollups and VRF. Practice uses local
-          randomness and needs no wallet. Devnet requires a deployed game program. Only sign for a
-          program ID you trust.
+          randomness and needs no wallet. Only sign for a program ID you trust.
         </p>
         {!player ? (
           <button disabled={!!busy} className="primary" onClick={connect}>
@@ -466,6 +466,15 @@ export default function App({ game }: { game: Engine }) {
                 onChange={(e) => setProgram(e.target.value)}
               />
             </label>
+            {/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(program.trim()) && (
+              <a
+                href={`https://explorer.solana.com/address/${program.trim()}?cluster=devnet`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                View program on Solana Explorer
+              </a>
+            )}
             <div className="modes">
               {(['CPU', 'Invite', 'Resume'] as const).map((m) => (
                 <button key={m} className={mode === m ? 'selected' : ''} onClick={() => setMode(m)}>

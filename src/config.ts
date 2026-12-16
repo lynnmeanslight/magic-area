@@ -1,0 +1,1 @@
+export const DEVNET_PROGRAM_ID = 'CvT5uAYfJP73csxanhR3bnhpnJQPf6FRwh4o7q3mfDkK'
