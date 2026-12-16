@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "wasm": "rustc --edition 2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=z -C panic=abort -C strip=symbols program/src/practice.rs -o public/game.wasm",
     "test:browser": "node tests/browser.mjs",
-    "sbf": "cd program && cargo build-sbf --arch v0",
+    "sbf": "cd program && cargo build-sbf --arch v3",
     "portable": "npm run build && node scripts/portable.mjs"
   },
   "dependencies": {
@@ -25,11 +25,12 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@solana/kit": "^8.6.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "litesvm": "^0.5.0",
+    "litesvm": "^1.6.4",
     "playwright-core": "^1.66.0",
     "prettier": "^3.10.3",
     "tsx": "^4.23.16",

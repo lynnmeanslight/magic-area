@@ -24,21 +24,27 @@ For a portable practice demo, run `npm run portable` and open `dist/Magic-Area.h
 
 **Deployment is required.** No public program ID is bundled. The Solana program and client were built and tested locally. Live MagicBlock validator compatibility, VRF fulfillment, wallet signing, and settlement still require an end-to-end devnet check. Use test SOL only.
 
-### Build and deploy
+### Deploy the prebuilt sBPF v3 program
 
-Install stable Rust, cargo-build-sbf (tested with 4.6.0 and platform-tools v1.58), and the Solana CLI. A local deployer with enough devnet SOL for program rent and fees is required. Keep all private keys out of the repository and browser configuration.
+Use the Solana CLI 4.0+ and a dedicated devnet wallet with enough test SOL for rent and fees. The default CLI wallet pays for deployment. The program keypair determines the program address. Keep both private.
+
+If you already have `program/target/deploy/magic_area-keypair.json`, reuse it. For a **first deployment only**, create a program keypair if one does not exist.
 
 ```sh
-rustup target add wasm32-unknown-unknown
-npm run wasm
-npm run sbf
-cargo test --manifest-path program/Cargo.toml
-npm test
-solana balance --url devnet
-solana program deploy --url devnet --program-id program/target/deploy/magic_area-keypair.json program/target/deploy/magic_area.so
+mkdir -p program/target/deploy
+solana-keygen new --outfile program/target/deploy/magic_area-keypair.json
 ```
 
-The first SBF build generates a local program keypair. Back it up securely before cleaning the target directory. The program uses its runtime ID to derive match and VRF identity addresses. No source edit is needed on redeploy.
+From the repository root, deploy the checked-in v3 binary. This works even if an older v0 binary is still in your ignored `target` directory.
+
+```sh
+solana balance --url devnet
+solana program deploy --url devnet \
+  --program-id program/target/deploy/magic_area-keypair.json \
+  program/prebuilt/magic_area.so
+```
+
+Back up the program keypair securely before cleaning the target directory. Never share the recovery phrase printed by the CLI. The program uses its runtime ID to derive match and VRF identity addresses.
 
 Copy `.env.example` to `.env.local` and set `VITE_PROGRAM_ID` to the **public** program ID printed by the CLI, or enter the ID in the wallet dialog. Restart Vite after environment edits. The default base RPC is `https://api.devnet.solana.com`. The default regional MagicBlock RPC is `https://devnet-as.magicblock.app`. Both players must use the same ER endpoint. The client obtains its validator identity via getIdentity. VITE variables are public.
 
@@ -59,15 +65,19 @@ There is no automated timeout, private order flow, session key, matchmaking, tok
 - The ephemeral-vrf-sdk request uses the default ephemeral queue and a scoped callback signer. A pending bit and round discriminator prevent duplicate or stale callbacks. One byte supplies the energy roll and another seeds the CPU strategy. The program signs a MagicBlock commit and undelegation request at settlement and handles the delegation program's restore instruction.
 - `src/devnet.ts` builds and sends transactions. `src/App.tsx` polls for authoritative board updates. The initial roll uses instruction 1, turn submission uses 2 plus the round and actor/skill/target triples, settlement uses 3 and forfeit uses 4.
 
-## Verification
+## Build from source and verify
+
+For a local build, use stable Rust and cargo-build-sbf 4.2+ with sBPF v3 support. The prebuilt program was compiled with cargo-build-sbf 4.6.0 and platform-tools v1.58. To deploy your own build, use `program/target/deploy/magic_area.so` in the deploy command above. When changing combat rules, also install the `wasm32-unknown-unknown` Rust target and run `npm run wasm`.
 
 ```sh
+npm ci
 npm run sbf
 cargo test --manifest-path program/Cargo.toml
 npm test
+MAGIC_AREA_SBF=program/target/deploy/magic_area.so npm test
 npm run build
 # With Vite running in another terminal
 npm run test:browser
 ```
 
-The SBF build targets v0 for LiteSVM compatibility. The VM test loads the compiled program and a pre-seeded game account. It skips when the binary is missing. Rust tests include captured outgoing CPI instructions and callback authorization. They do not run the actual oracle or rollup. Browser tests play through matches at desktop and phone sizes using Chromium. Set CHROME_BIN and APP_URL if needed.
+The VM test checks the ELF version and executes a signed turn against a pre-seeded game account. It loads `program/prebuilt/magic_area.so` by default. Set `MAGIC_AREA_SBF` to test a fresh build. When releasing program changes, copy the tested binary to `program/prebuilt/magic_area.so` and rerun `npm test` before committing. Rust tests include captured outgoing CPI instructions and callback authorization. They do not run the actual oracle or rollup. Browser tests play through matches at desktop and phone sizes using Chromium. Set CHROME_BIN and APP_URL if needed.
