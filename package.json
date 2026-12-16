@@ -1,0 +1,39 @@
+{
+  "name": "magic-area",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "tsx --test tests/*.test.ts",
+    "preview": "vite preview",
+    "wasm": "rustc --edition 2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=z -C panic=abort -C strip=symbols program/src/practice.rs -o public/game.wasm",
+    "test:browser": "node tests/browser.mjs",
+    "sbf": "cd program && cargo build-sbf --arch v0",
+    "portable": "npm run build && node scripts/portable.mjs"
+  },
+  "dependencies": {
+    "@fontsource/bangers": "^5.3.1",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@magicblock-labs/ephemeral-rollups-sdk": "^0.20.1",
+    "@solana/web3.js": "^1.99.0",
+    "buffer": "^6.0.3",
+    "lucide-react": "^1.93.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "litesvm": "^0.5.0",
+    "playwright-core": "^1.66.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4"
+  }
+}

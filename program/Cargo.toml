@@ -1,0 +1,14 @@
+[package]
+name = "magic-area"
+edition = "2021"
+version = "0.1.0"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+ephemeral-rollups-sdk = "=0.20.1"
+ephemeral-vrf-sdk = "=0.20.1"
+solana-program = "3.0"
+solana-system-interface = { version = "3", features = ["bincode"] }
+borsh = "1.5"
