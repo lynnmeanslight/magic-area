@@ -18,6 +18,68 @@ try {
     assert.equal(await cards.count(), 6)
     await page.evaluate(() => document.fonts.ready)
     assert.equal(await page.evaluate(() => document.body.scrollWidth), width)
+    const button = (name) => page.getByRole('button', { name, exact: true })
+    const music = page.locator('audio')
+    const waitForSong = async (name) => {
+      await page.getByText('Now playing · ' + name).waitFor()
+      await page.waitForFunction(() => {
+        const audio = document.querySelector('audio')
+        return !audio.paused && Number.isFinite(audio.duration) && audio.currentTime > 0
+      })
+    }
+
+    // No media request is needed until the player interacts with the game.
+    assert.equal(await music.getAttribute('src'), null)
+    await button('How to play').click()
+    await button('Tactics').click()
+    await page.getByText('Budget your energy').waitFor()
+    await button('Devnet').click()
+    await page.getByText('3. Roll and play').waitFor()
+    await button('First turn').click()
+    await button('Guide my turn').click()
+    assert.match(await page.locator('.coaching').innerText(), /Peck Attack/)
+    await page.locator('.skill.suggested').click()
+    await page.locator('.foe.target').first().click()
+    assert.match(await page.locator('.coaching').innerText(), /Veggie Guard/)
+    await page.locator('.skill.suggested').click()
+    await page.locator('.ally.target').first().click()
+    if (await page.locator('.skill.suggested').count()) {
+      await page.locator('.skill.suggested').click()
+      await page.locator('.foe.target').first().click()
+    }
+    await page.locator('.end .suggested').click()
+    // Each impact is visible for less than half a second. Check every animation frame.
+    await page.waitForFunction(() => document.querySelector('.combat .missile'))
+    await page.waitForFunction(() => document.querySelector('.foe.struck'))
+    await page.waitForFunction(() => document.querySelector('.combat.healing'))
+    await page.waitForFunction(() => document.querySelector('.ally.restored .armorFx'))
+    await button('Skip').click()
+    await page.getByText('Round 02').waitFor()
+    assert.equal(await page.locator('.combat').count(), 0)
+    await button('Arena radio').click()
+    await waitForSong('Neon Overdrive')
+    await button('Next song').click()
+    await waitForSong('Sidewalk Shuffle')
+    await music.evaluate((el) => (el.currentTime = el.duration - 0.25))
+    await waitForSong('Pixel Rush')
+    const volume = page.getByRole('slider', { name: 'Music volume' })
+    await volume.fill('17')
+    await button('Sound effects on').click()
+    await button('Pause music').click()
+    await button('Play music').waitFor()
+
+    await page.reload()
+    await cards.first().waitFor()
+    await button('Tutorial').click()
+    await button('Exit tutorial').click()
+    assert.equal(await music.evaluate((el) => el.paused), true)
+    await button('Arena radio').click()
+    await button('Sound effects off').waitFor()
+    assert.equal(await volume.inputValue(), '17')
+    await button('Play music').click()
+    await waitForSong('Pixel Rush')
+    await button('Close').click()
+    await button('Enable sound effects').click()
     await page.locator('.skill').first().click()
     await page.locator('.foe.target').first().click()
     await page.getByText('Undo move').click()
@@ -30,6 +92,8 @@ try {
     await page.locator('dialog .primary').click()
     await page.getByText('No Solana wallet detected.', { exact: false }).waitFor()
     await page.locator('.close').click()
+    const reducedMotion = width < 600
+    if (reducedMotion) await page.emulateMedia({ reducedMotion: 'reduce' })
     let turns = 0
     while (!(await page.locator('dialog[open]').count())) {
       assert.ok(++turns <= 20)
@@ -41,6 +105,8 @@ try {
         await page.locator('.foe.target').first().click()
       }
       await page.locator('.end .primary').click()
+      if (reducedMotion) assert.equal(await page.locator('.combat').count(), 0)
+      else await page.locator('.combat').waitFor({ state: 'detached', timeout: 10000 })
       await page.waitForFunction(
         (r) =>
           document.querySelector('dialog[open]') ||

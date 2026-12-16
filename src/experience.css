@@ -1,0 +1,704 @@
+/* Guide and sound controls */
+.help,
+.hint .teach,
+.coaching b,
+.guideTabs button {
+  font: 700 16px/1 var(--label);
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+}
+.tools .help {
+  gap: 6px;
+}
+.tools button:not(.wallet) {
+  min-height: 36px;
+}
+.eq {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 21px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.eq i {
+  background: var(--gold);
+  border-radius: 3px;
+  height: 60%;
+  width: 3px;
+  animation: beat 0.55s ease-in-out infinite alternate;
+}
+.eq i:nth-child(2) {
+  height: 95%;
+  animation-delay: -0.32s;
+}
+.eq i:nth-child(3) {
+  height: 80%;
+  animation-delay: -0.64s;
+}
+.eq i:nth-child(4) {
+  height: 60%;
+  animation-delay: -0.25s;
+}
+.eq i:nth-child(5) {
+  height: 85%;
+  animation-delay: -0.84s;
+}
+@keyframes beat {
+  from {
+    scale: 1 0.28;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+.tracklist {
+  display: grid;
+  gap: 9px;
+}
+.tracklist button {
+  background: #ffffff09;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 15px;
+  padding: 10px;
+  border: 1px solid #ffffff17;
+  border-radius: 11px;
+}
+.tracklist .on {
+  background: #6247a143;
+  border-color: #b198ff;
+}
+.tracklist .eq {
+  margin-left: auto;
+  margin-right: 7px;
+}
+.tracklist strong {
+  font: 24px/1 var(--comic);
+  letter-spacing: 0.04em;
+}
+.tracklist small {
+  display: block;
+  margin-top: 4px;
+  color: #c8c2db;
+}
+.album {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 58px;
+  height: 58px;
+  background:
+    linear-gradient(#32105926, #130c2b88),
+    var(--arena-art) center 70% / auto 155%;
+  border: 1px solid #ffffff36;
+  border-radius: 7px;
+}
+.album svg {
+  fill: currentColor;
+  width: 20px;
+  filter: drop-shadow(0 2px 2px #10042c);
+}
+.tracklist button:nth-child(2) .album {
+  background-position: 10% 32%;
+  filter: hue-rotate(-94deg);
+}
+.tracklist button:nth-child(3) .album {
+  background-position: 95% 10%;
+  filter: hue-rotate(100deg);
+}
+.transport {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  margin: 18px 0;
+}
+.transport button {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #36295a;
+}
+.transport button:nth-child(2) {
+  width: 54px;
+  height: 54px;
+  background: var(--gold);
+  color: #130c20;
+}
+.transport svg {
+  fill: currentColor;
+}
+.radio label span {
+  float: right;
+  color: var(--gold);
+}
+.radio input[type='range'] {
+  padding: 0;
+  margin: 5px 0 0;
+  accent-color: #ffda2b;
+  height: 22px;
+  cursor: pointer;
+}
+.radio p {
+  font-size: 14px;
+  text-align: center;
+  color: var(--muted);
+  margin: 12px 0 0;
+}
+.hint .teach {
+  padding: 6px 10px;
+  color: var(--gold);
+  background: #1c132fda;
+  border: 1px solid #ffdf5270;
+  border-radius: 8px;
+  font-size: 14px;
+  gap: 6px;
+}
+.hint .teach:hover {
+  background: #382445;
+}
+.guideTabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.guideTabs button {
+  flex: 1;
+  color: #dad1f5;
+  padding: 10px 0;
+  background: #ffffff0f;
+  border-radius: 6px;
+}
+.guideTabs button[aria-pressed='true'] {
+  background: var(--gold);
+  color: #130b27;
+}
+.lesson {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid #ffffff1e;
+  color: #d8d5ea;
+  font-size: 15px;
+  line-height: 1.38;
+}
+.lesson b {
+  display: block;
+  color: white;
+  font-size: 17px;
+  margin-bottom: 3px;
+}
+.lesson .portrait,
+.lesson .iconArt,
+.lesson > svg {
+  width: 50px;
+  flex-shrink: 0;
+}
+.lesson > svg {
+  color: var(--gold);
+  height: 28px;
+}
+.lesson .portrait {
+  width: 82px;
+  border-radius: 10px;
+}
+.lesson h3 {
+  margin: 0 0 5px;
+  font-size: 24px;
+  letter-spacing: 0.03em;
+}
+.coaching b {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--gold);
+}
+.coaching button {
+  flex-shrink: 0;
+}
+.skill.suggested .iconArt,
+.primary.suggested {
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+  animation: coach 1s ease-in-out infinite alternate;
+}
+@keyframes coach {
+  to {
+    outline-offset: 8px;
+    outline-color: #ffdc3577;
+  }
+}
+@media (max-width: 1260px) and (min-width: 741px) {
+  .help span {
+    display: none;
+  }
+  .tools {
+    gap: 12px;
+  }
+}
+@media (max-width: 830px) and (min-width: 741px) {
+  .tools {
+    gap: 8px;
+  }
+  .tools svg {
+    width: 18px;
+  }
+  nav {
+    left: 50%;
+    gap: 12px;
+  }
+}
+@media (max-width: 740px) {
+  .tools {
+    gap: 10px;
+  }
+  .tools button:not(.wallet) {
+    min-width: 26px;
+  }
+  .tools .help span {
+    display: none;
+  }
+  .hint .teach {
+    font-size: 12px;
+    gap: 3px;
+    padding: 6px;
+  }
+  .hint .teach svg {
+    display: none;
+  }
+  .hint.coaching {
+    gap: 7px;
+    font-size: 13px;
+  }
+  .coaching b {
+    font-size: 13px;
+  }
+  .coaching b svg {
+    display: none;
+  }
+  .lesson {
+    gap: 12px;
+    padding: 12px 0;
+    font-size: 14px;
+  }
+  .lesson .portrait {
+    width: 60px;
+  }
+  .lesson .iconArt,
+  .lesson > svg {
+    width: 42px;
+  }
+  .lesson h3 {
+    font-size: 21px;
+  }
+  .lesson b {
+    font-size: 16px;
+  }
+  .guideTabs button {
+    font-size: 14px;
+  }
+  .tracklist strong {
+    font-size: 21px;
+  }
+}
+@media (max-width: 370px) {
+  .tools {
+    gap: 5px;
+  }
+  .tools .wallet {
+    padding: 7px;
+  }
+  .hint {
+    font-size: 12px;
+  }
+  .hint > svg {
+    display: none;
+  }
+}
+
+/* A flight follows a quadratic path between the live card centers. */
+.board {
+  position: relative;
+}
+.combat {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  --color: #ffcb24;
+  --flare: #ff462e;
+}
+.combat.healing {
+  --color: #74ffed;
+  --flare: #137aff;
+}
+.inMotion .versus {
+  opacity: 0.38;
+}
+.inMotion .fighter {
+  pointer-events: none;
+}
+.skills.hideTips .skill:hover .tooltip {
+  display: none;
+}
+.skills .chosen[aria-disabled='true'] .iconWrap {
+  filter: none;
+}
+.trail {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  filter: drop-shadow(0 0 7px var(--flare));
+}
+.trail path {
+  fill: none;
+  stroke: var(--color);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 0.6 1.4;
+  animation: streak 0.41s ease-in both;
+}
+.missile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(44px, 5vw, 78px);
+  offset-rotate: 0deg;
+  filter: drop-shadow(0 0 9px var(--color));
+  animation: fly 0.35s ease-in both;
+}
+.missile .iconArt {
+  box-shadow: 0 0 0 3px var(--color);
+  border-radius: 50%;
+}
+.burst {
+  position: absolute;
+  width: clamp(90px, 12vw, 176px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+}
+.burst:before,
+.burst:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 6px solid var(--color);
+  box-shadow:
+    0 0 12px var(--flare),
+    inset 0 0 18px var(--flare);
+  animation: ring 0.38s 0.3s cubic-bezier(0.1, 0.55, 0.2, 1) both;
+}
+.burst:after {
+  border-color: white;
+  border-width: 3px;
+  animation-delay: 0.37s;
+}
+.burst i {
+  position: absolute;
+  rotate: var(--angle);
+  width: 32%;
+  height: 9px;
+  clip-path: polygon(0 50%, 100% 0, 80% 50%, 100% 100%);
+  background: var(--color);
+  animation: spark 0.38s 0.3s ease-out both;
+}
+.burst strong {
+  position: absolute;
+  font: clamp(30px, 3.5vw, 60px)/1 var(--comic);
+  color: var(--color);
+  -webkit-text-stroke: 0.15em #10071e;
+  paint-order: stroke fill;
+  letter-spacing: 0.035em;
+  text-shadow: 0 0.11em var(--flare);
+  animation: bam 0.42s 0.29s both;
+}
+@keyframes fly {
+  0% {
+    offset-distance: 0%;
+    scale: 0.3;
+    opacity: 0;
+    rotate: -32deg;
+  }
+  40% {
+    opacity: 1;
+    scale: 1.1;
+  }
+  93% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    scale: 0.8;
+    opacity: 0;
+    rotate: 40deg;
+  }
+}
+@keyframes streak {
+  0% {
+    stroke-dashoffset: 0.6;
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+@keyframes ring {
+  from {
+    scale: 0.18;
+    opacity: 1;
+  }
+  to {
+    scale: 1.4;
+    opacity: 0;
+  }
+}
+@keyframes spark {
+  0% {
+    transform: translateX(0) scale(0.2);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(275%) scaleX(0.5);
+    opacity: 0;
+  }
+}
+@keyframes bam {
+  0% {
+    transform: scale(0.18) rotate(-19deg);
+    opacity: 0;
+  }
+  28% {
+    transform: scale(1.18) rotate(-11deg);
+    opacity: 1;
+  }
+  68% {
+    transform: scale(1) rotate(-7deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-22%) rotate(-4deg);
+    opacity: 0;
+  }
+}
+.fighter {
+  --dash: 1;
+}
+.fighter.foe {
+  --dash: -1;
+}
+.fighter.casting {
+  animation: lunge 0.46s cubic-bezier(0.45, 0.1, 0.2, 1);
+  --edge: var(--accent);
+}
+@keyframes lunge {
+  18% {
+    translate: calc(var(--dash) * -2%) 0;
+  }
+  42% {
+    translate: calc(var(--dash) * 6%) 0;
+    scale: 1.04;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+.fighter.struck .frame {
+  animation: recoil 0.33s ease-out;
+}
+@keyframes recoil {
+  15%,
+  55% {
+    translate: calc(-9px * var(--dash)) -3px;
+    filter: brightness(1.7);
+  }
+  35%,
+  75% {
+    translate: calc(5px * var(--dash)) 2px;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+.fighter.restored .frame {
+  animation: recharge 0.42s ease-out;
+}
+@keyframes recharge {
+  25% {
+    box-shadow: 0 0 26px #35ffe7;
+    filter: brightness(1.55);
+    translate: 0 -4px;
+  }
+}
+.fighter.struck .damage,
+.fighter.restored .damage,
+.armorFx {
+  top: 0;
+  left: auto;
+  right: 12%;
+  z-index: 3;
+  animation: pop 0.48s both;
+}
+.foe.struck .damage,
+.foe.restored .damage,
+.foe .armorFx {
+  left: 12%;
+  right: auto;
+}
+.armorFx {
+  position: absolute;
+  top: 65%;
+  color: #71ecff;
+  display: flex;
+  align-items: center;
+  font: 30px var(--comic);
+  text-shadow: 2px 2px 1px #0d0428;
+  background: #0f0d2aa6;
+  border-radius: 10px;
+  padding: 1px 6px;
+}
+.turn {
+  animation: announce 0.44s ease-out;
+}
+@keyframes announce {
+  0% {
+    opacity: 0;
+    scale: 1.38;
+    rotate: -8deg;
+  }
+  64% {
+    scale: 0.94;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.pointer {
+  animation: nudge 0.85s ease-in-out infinite alternate;
+}
+@keyframes nudge {
+  to {
+    translate: -7px 0;
+  }
+}
+.reticle {
+  animation: lock 0.28s ease-out;
+}
+@keyframes lock {
+  from {
+    scale: 1.6;
+    opacity: 0;
+    rotate: -60deg;
+  }
+}
+.order,
+.dead,
+.pips .full {
+  animation: stamp 0.25s ease-in-out;
+}
+@keyframes stamp {
+  from {
+    scale: 0.5;
+    opacity: 0;
+  }
+  70% {
+    scale: 1.1;
+  }
+}
+.versus {
+  animation: enter 0.55s ease-out;
+}
+@keyframes enter {
+  from {
+    scale: 0.55;
+    rotate: -16deg;
+    opacity: 0;
+  }
+  70% {
+    scale: 1.12;
+  }
+}
+dialog[open] section {
+  position: relative;
+  animation: reveal 0.2s ease-out;
+  overflow: hidden;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 5;
+}
+.confetti i {
+  position: absolute;
+  top: -16px;
+  width: 6px;
+  height: 13px;
+  background: #ffda3d;
+  animation: fall 1.5s linear both;
+}
+.confetti i:nth-child(3n) {
+  background: #58eafa;
+}
+.confetti i:nth-child(3n + 1) {
+  background: #ff5282;
+}
+@keyframes fall {
+  0% {
+    transform: rotate(0);
+  }
+  100% {
+    transform: translate(-42px, 390px) rotate(480deg);
+    opacity: 0.1;
+  }
+}
+@media (max-width: 740px) {
+  .burst strong {
+    font-size: 28px;
+  }
+  .burst i {
+    height: 6px;
+  }
+  .fighter.struck .damage,
+  .fighter.restored .damage {
+    font-size: 30px;
+  }
+  .armorFx {
+    font-size: 22px;
+  }
+  .inMotion + .hint {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .combat,
+  .confetti {
+    display: none;
+  }
+  .burst:before,
+  .burst:after {
+    animation: none;
+  }
+}

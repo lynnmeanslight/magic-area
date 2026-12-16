@@ -8,6 +8,7 @@
     sans-serif;
   color: #fff;
   --gold: #ffdd32;
+  --arena-art: url(/arena.png);
   --ink: #090819;
   --muted: #b5b1cc;
   --comic: Bangers, Impact, sans-serif;
@@ -146,7 +147,7 @@ main {
   isolation: isolate;
   background:
     linear-gradient(#0b082c85, #1a0d3826 66%, #09072085),
-    url(/arena.png) center 56% / cover;
+    var(--arena-art) center 56% / cover;
   display: flex;
   align-items: center;
   justify-content: center;

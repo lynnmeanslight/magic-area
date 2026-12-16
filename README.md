@@ -11,14 +11,27 @@ npm ci
 npm run dev
 ```
 
-Open the Vite address. Click an ally, select an ability (or use 1–4), then pick a highlighted target. Queue up to one move per living hero, then press **End turn**. Click a queued ally to undo from that point. Escape cancels targeting. Backspace removes the last move. Use the Heroes tab for ability details and Battle log for recent moves.
+Open the Vite address. Select **Tutorial** for step-by-step tips in practice. The **Guide** (book icon) opens the first-turn walkthrough, battle tactics and devnet instructions. Choose **Guide my turn** there to bring back live tips during a practice turn.
+
+### Try your first combo
+
+1. Choose **Captain Cluck → Peck Attack → Hot Mess**. The attack costs 1 energy and queues 18 damage.
+2. Choose **Broc Solid → Veggie Guard → Captain Cluck**. For 2 energy you give him 24 armor and heal up to 10 HP.
+3. If you have energy left, use **Hocus Purr** to follow up with **Paw Strike** for 1 energy or **Moon Hex** for 2. Select a highlighted rival.
+4. Press **End turn**. Watch the moves play out or choose **Skip** to jump to the confirmed board. The **Battle log** keeps the move order. With reduced motion enabled on your device, results appear immediately.
+
+You can queue one move per living hero. Click a queued ally to undo from that point. Use keys 1–4 to select an ability, Escape to cancel targeting and Backspace to undo. Open **Heroes** for ability details.
 
 - Both sides receive the same 3–5 energy each round. It expires after the round. The host acts first.
 - Armor persists up to 40 and absorbs damage before HP. The fourth ability has one full turn of cooldown. Knockouts are permanent.
 - Eliminate the other squad or finish round 20 with more total HP. Equal HP at the limit is a draw.
 - Practice uses browser randomness and a local CPU. Reloading resets practice. The web app never changes a failed devnet match into practice automatically.
 
-For a portable practice demo, run `npm run portable` and open `dist/Magic-Area.html` in a browser. For wallet play use the web app on localhost or a secure origin. `npm run build` creates the regular static site in `dist`.
+### Music and sound
+
+The first battle interaction starts the original soundtrack. Open **Arena radio** (music note or moving bars) to play or pause, change volume, or switch tracks. The playlist cycles through _Neon Overdrive_ (synthwave), _Sidewalk Shuffle_ (electro funk) and _Pixel Rush_ (chiptune). Music pauses in hidden tabs. The speaker button toggles sound effects separately. The browser remembers your choices when local storage is available.
+
+For a portable practice demo with all three tracks included, run `npm run portable` and open `dist/Magic-Area.html` in a browser. For wallet play use the web app on localhost or a secure origin. `npm run build` creates the regular static site in `dist`.
 
 ## Solana devnet
 
@@ -82,4 +95,4 @@ npm run build
 npm run test:browser
 ```
 
-The VM test checks the ELF version and executes a signed turn against a pre-seeded game account. It loads `program/prebuilt/magic_area.so` by default. Set `MAGIC_AREA_SBF` to test a fresh build. When releasing program changes, copy the tested binary to `program/prebuilt/magic_area.so` and rerun `npm test` before committing. Rust tests include captured outgoing CPI instructions and callback authorization. They do not run the actual oracle or rollup. Browser tests play through matches at desktop and phone sizes using Chromium. Set CHROME_BIN and APP_URL if needed.
+The VM test checks the ELF version and executes a signed turn against a pre-seeded game account. It loads `program/prebuilt/magic_area.so` by default. Set `MAGIC_AREA_SBF` to test a fresh build. When releasing program changes, copy the tested binary to `program/prebuilt/magic_area.so` and rerun `npm test` before committing. Rust tests include captured outgoing CPI instructions and callback authorization. They do not run the actual oracle or rollup. Browser tests cover the tutorial, replay, audio controls and full matches at desktop and phone sizes using Chromium. Set CHROME_BIN and APP_URL if needed.

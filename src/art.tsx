@@ -44,6 +44,8 @@ export function Fighter({
   target,
   order,
   delta,
+  casting,
+  armorDelta,
   press,
 }: {
   i: number
@@ -54,6 +56,8 @@ export function Fighter({
   target: boolean
   order: string
   delta: number
+  casting: boolean
+  armorDelta: number
   press: () => void
 }) {
   return (
@@ -63,8 +67,11 @@ export function Fighter({
         (ally ? 'ally ' : 'foe ') +
         (active ? 'active ' : '') +
         (target ? 'target ' : '') +
+        (casting ? 'casting ' : '') +
+        (delta < 0 || armorDelta < 0 ? 'struck ' : delta > 0 || armorDelta > 0 ? 'restored ' : '') +
         (health ? '' : 'ko ')
       }
+      data-fighter={i}
       disabled={!health}
       onClick={press}
       aria-pressed={active}
@@ -116,6 +123,12 @@ export function Fighter({
       {!health && (
         <span className="dead">
           <Skull /> K.O.
+        </span>
+      )}
+      {armorDelta !== 0 && (
+        <span className="armorFx">
+          <ShieldCheck size={20} /> {armorDelta > 0 ? '+' : ''}
+          {armorDelta}
         </span>
       )}
       {delta !== 0 && (

@@ -3,8 +3,8 @@ import {
   Swords,
   Users,
   ScrollText,
-  Volume2,
-  VolumeX,
+  BookOpen,
+  FastForward,
   Wallet,
   ChevronRight,
   ChevronsRight,
@@ -12,7 +12,6 @@ import {
   Undo2,
   MousePointer2,
   Gamepad2,
-  CircleHelp,
   Zap,
   X,
   Bot,
@@ -31,7 +30,6 @@ import {
   hp,
   moves,
   names,
-  orders,
   role,
   type Engine,
   type Board,
@@ -40,8 +38,21 @@ import {
 import { Fighter, IconArt, Portrait, Role, Versus } from './art'
 import type { Session, Player } from './devnet'
 import { DEVNET_PROGRAM_ID } from './config'
+import { MusicButton, useAudio } from './music'
+import { Guide, coachStep } from './Guide'
+import { Combat, Celebration, useReplay } from './Combat'
+import { framesFor } from './replay'
+import './experience.css'
 
-type Panel = 'Heroes' | 'Battle log' | 'How to play' | 'Devnet' | 'New battle' | 'Result' | 'Hero'
+type Panel =
+  | 'Arena radio'
+  | 'Heroes'
+  | 'Battle log'
+  | 'How to play'
+  | 'Devnet'
+  | 'New battle'
+  | 'Result'
+  | 'Hero'
 const nav = [
   ['Arena', Swords],
   ['Heroes', Users],
@@ -54,24 +65,6 @@ const describe = ([i, k, t]: Move) =>
   moves[i][k] +
   ' → ' +
   (area(i, k) ? (friendly(i, k) ? 'all allies' : 'all enemies') : names[t])
-let audio: AudioContext | undefined
-function beep(freq: number) {
-  try {
-    audio ??= new AudioContext()
-    const tone = audio.createOscillator(),
-      volume = audio.createGain()
-    tone.type = 'triangle'
-    tone.frequency.value = freq
-    tone.frequency.exponentialRampToValueAtTime(freq * 1.5, audio.currentTime + 0.09)
-    volume.gain.setValueAtTime(0.12, audio.currentTime)
-    volume.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.17)
-    tone.connect(volume).connect(audio.destination)
-    tone.start()
-    tone.stop(audio.currentTime + 0.18)
-  } catch {
-    /* Audio is optional. */
-  }
-}
 export default function App({ game }: { game: Engine }) {
   const [board, setBoard] = useState<Board>(() => game.roll(game.initial()))
   const [hero, setHero] = useState(0),
@@ -79,10 +72,14 @@ export default function App({ game }: { game: Engine }) {
     [queue, setQueue] = useState<Move[]>([])
   const [panel, setPanel] = useState<Panel | null>(null),
     [view, setView] = useState(0)
-  const [sound, setSound] = useState(true),
-    [log, setLog] = useState<string[]>([]),
+  const music = useAudio()
+  const { ping } = music
+  const replay = useReplay(ping)
+  const { frame, impact } = replay
+  const [coach, setCoach] = useState(false)
+  const [log, setLog] = useState<string[]>([]),
     [deltas, setDeltas] = useState<number[]>([])
-  const [busy, setBusy] = useState(''),
+  const [requestStatus, setBusy] = useState(''),
     [warning, setWarning] = useState('')
   const [player, setPlayer] = useState<Player>(),
     [session, setSession] = useState<Session>()
@@ -96,6 +93,8 @@ export default function App({ game }: { game: Engine }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const side = session?.state.side ?? 0,
     bot = session?.state.bot ?? true
+  const busy = frame ? 'Resolving' : requestStatus
+  const shown = frame ? (impact ? frame.after : frame.before) : board
   const turn = board[18],
     energy = board[20],
     winner = board[21]
@@ -107,10 +106,15 @@ export default function App({ game }: { game: Engine }) {
     playable && skill !== null && !!game.preview(board, [...queue, [hero, skill, t]])
   const mine = squad(side),
     theirs = squad(1 - side)
-  function ping(f = 370) {
-    if (sound) beep(f)
+  const lesson = coach && playable ? coachStep(hero, skill, queue, left, !disabledSkill(0)) : null
+  const displayedHero = frame?.move[0] ?? hero
+  const displayedEnergy = frame ? frame.energy - (impact ? cost[frame.move[1]] : 0) : left
+  function teach() {
+    setPanel(null)
+    setCoach(true)
   }
   function clear() {
+    setCoach(false)
     setSkill(null)
     setQueue([])
     setWarning('')
@@ -167,6 +171,7 @@ export default function App({ game }: { game: Engine }) {
   }
   function choose(k: number) {
     if (disabledSkill(k)) return
+    music.unlock()
     setSkill(skill === k ? null : k)
     ping(490)
   }
@@ -185,14 +190,25 @@ export default function App({ game }: { game: Engine }) {
         .concat(old),
     )
   }
-  function show(next: Board, prev: Board, team = side) {
+  function show(next: Board) {
+    const plan = framesFor(game, board, next)
+    if (plan.length)
+      record(
+        turn,
+        plan.map((f) => f.move),
+      )
     setBoard(next)
-    setDeltas(hp.map((_, i) => next[i] - prev[i]))
-    setHero(squad(team).find((i) => next[i]) ?? team * 3)
-    if (next[21]) {
-      setPanel('Result')
-      ping(880)
-    }
+    setDeltas([])
+    setHero(squad(side).find((i) => next[i]) ?? side * 3)
+    replay.start(plan, (animated) => {
+      if (!animated) {
+        setDeltas(hp.map((_, i) => next[i] - board[i]))
+      }
+      if (next[21]) {
+        setPanel('Result')
+        ping(next[21] === 3 ? 520 : next[21] === side + 1 ? 'victory' : 'defeat')
+      }
+    })
   }
   async function request(text: string, fn: () => Promise<void>) {
     setBusy(text)
@@ -211,12 +227,8 @@ export default function App({ game }: { game: Engine }) {
     setSettled(s.settled)
     setWarning((w) => (w.startsWith('Rollup sync') ? '' : w))
     if (board.every((x, i) => x === b[i])) return
-    if (board[20]) {
-      if (board[19] === 0) record(turn, orders(b, 0))
-      if (b[18] > turn || (b[21] && b[19] === 1)) record(turn, orders(b, 1))
-    }
     clear()
-    show(b, board)
+    show(b)
   }
   useEffect(() => {
     if (!session || settled || busy) return
@@ -278,17 +290,12 @@ export default function App({ game }: { game: Engine }) {
       return
     }
     clear()
-    record(turn, queue)
-    show(next, board)
-    if (next[21]) return
-    setBusy('Bot thinking')
-    setTimeout(() => {
-      const result = game.bot(next)
-      record(turn, orders(result, 1))
-      ping(150)
-      show(result[21] ? result : game.roll(result), next)
-      setBusy('')
-    }, 1100)
+    if (next[21]) {
+      show(next)
+      return
+    }
+    const result = game.bot(next)
+    show(result[21] ? result : game.roll(result))
   }
   function connect() {
     void request('Connecting', async () => setPlayer(await (await import('./devnet')).connect()))
@@ -323,7 +330,7 @@ export default function App({ game }: { game: Engine }) {
     void request('Committing to devnet', async () => {
       const result = await session.settle(!winner)
       setSettled(true)
-      show(result.board, board)
+      show(result.board)
     })
   }
   function open(p: Panel) {
@@ -332,39 +339,47 @@ export default function App({ game }: { game: Engine }) {
     ping()
   }
   const result = winner === 3 ? 'Draw!' : winner === side + 1 ? 'Victory!' : 'Defeat!'
-  const title = winner
-    ? result
-    : busy ||
-      (!energy
-        ? pending
-          ? 'Rolling energy'
-          : needed
-            ? 'Roll energy'
-            : 'Waiting'
-        : playable
-          ? 'Your turn'
-          : 'Rival’s turn')
-  const tip = winner
-    ? 'Battle complete'
-    : busy
-      ? busy + '…'
-      : !energy
-        ? pending
-          ? 'Waiting for MagicBlock VRF…'
-          : needed
-            ? 'Request the first energy roll'
-            : 'Waiting for the host to roll'
-        : !playable
-          ? 'Waiting for your opponent…'
-          : skill !== null
-            ? effects[role[hero]][skill] +
-              ' ' +
-              (friendly(hero, skill) ? 'Select an ally.' : 'Select an enemy.')
-            : !left || mine.every((i) => !board[i] || used(i))
-              ? 'Ready! End your turn to resolve your moves.'
-              : queue.length
-                ? 'Choose another ability or end your turn'
-                : 'Select an ability, then choose a target'
+  const title = frame
+    ? mine.includes(frame.move[0])
+      ? 'Your move'
+      : bot
+        ? 'Bot move'
+        : 'Rival move'
+    : winner
+      ? result
+      : busy ||
+        (!energy
+          ? pending
+            ? 'Rolling energy'
+            : needed
+              ? 'Roll energy'
+              : 'Waiting'
+          : playable
+            ? 'Your turn'
+            : 'Rival’s turn')
+  const tip = frame
+    ? describe(frame.move)
+    : winner
+      ? 'Battle complete'
+      : busy
+        ? busy + '…'
+        : !energy
+          ? pending
+            ? 'Waiting for MagicBlock VRF…'
+            : needed
+              ? 'Request the first energy roll'
+              : 'Waiting for the host to roll'
+          : !playable
+            ? 'Waiting for your opponent…'
+            : skill !== null
+              ? effects[role[hero]][skill] +
+                ' ' +
+                (friendly(hero, skill) ? 'Select an ally.' : 'Select an enemy.')
+              : !left || mine.every((i) => !board[i] || used(i))
+                ? 'Ready! End your turn to resolve your moves.'
+                : queue.length
+                  ? 'Choose another ability or end your turn'
+                  : 'Select an ability, then choose a target'
   function team(ally: boolean) {
     return (
       <div className={'team ' + (ally ? 'home' : 'away')}>
@@ -379,12 +394,14 @@ export default function App({ game }: { game: Engine }) {
             <Fighter
               key={i}
               i={i}
-              health={board[i]}
-              armor={board[i + 6]}
+              health={shown[i]}
+              casting={frame?.move[0] === i}
+              armorDelta={frame && impact ? frame.after[i + 6] - frame.before[i + 6] : 0}
+              armor={shown[i + 6]}
               ally={ally}
               active={playable && hero === i && !m}
               target={canTarget(i)}
-              delta={deltas[i] ?? 0}
+              delta={frame && impact ? frame.after[i] - frame.before[i] : (deltas[i] ?? 0)}
               order={m ? moves[i][m[1]] : ''}
               press={() => pick(i)}
             />
@@ -524,6 +541,7 @@ export default function App({ game }: { game: Engine }) {
   }
   return (
     <div className="app">
+      {music.player}
       <header>
         <div className="top">
           <div className="logo" aria-label="Magic Area">
@@ -546,20 +564,21 @@ export default function App({ game }: { game: Engine }) {
           </nav>
           <div className="tools">
             <button
+              className="help"
               aria-label="How to play"
               title="How to play"
               onClick={() => open('How to play')}
             >
-              <CircleHelp />
+              <BookOpen />
+              <span>Guide</span>
             </button>
+            <MusicButton playing={music.playing} open={() => open('Arena radio')} />
             <button
-              aria-label={sound ? 'Mute' : 'Enable sound'}
-              onClick={() => {
-                if (!sound) beep(400)
-                setSound(!sound)
-              }}
+              aria-label={music.effectLabel}
+              title={music.effectLabel}
+              onClick={music.toggleEffects}
             >
-              {sound ? <Volume2 /> : <VolumeX />}
+              {music.effectIcon}
             </button>
             <button className="wallet" onClick={() => open('Devnet')}>
               <Wallet />
@@ -572,14 +591,15 @@ export default function App({ game }: { game: Engine }) {
           </div>
         </div>
       </header>
-      <main>
-        <div className="board">
+      <main onClickCapture={music.unlock}>
+        <div className={'board ' + (frame ? 'inMotion' : '')}>
+          {frame && <Combat key={replay.remaining} frame={frame} />}
           {team(true)}
           <div className="mid">
-            <div className="turn">
+            <div className="turn" key={shown[18]}>
               <div>
                 <span />
-                Round {String(turn).padStart(2, '0')}
+                Round {String(shown[18]).padStart(2, '0')}
                 <span />
               </div>
               <strong>{title}</strong>
@@ -592,56 +612,85 @@ export default function App({ game }: { game: Engine }) {
           </div>
           {team(false)}
         </div>
-        <div className="hint" aria-live="polite">
-          {busy ? (
-            <LoaderCircle className="spinner" />
-          ) : skill === null ? (
-            <MousePointer2 fill="currentColor" />
-          ) : (
-            <Crosshair />
-          )}
-          {tip}
-          {skill !== null && (
-            <button onClick={() => setSkill(null)} aria-label="Cancel ability">
+        {lesson ? (
+          <div className="hint coaching" aria-live="polite">
+            <b>
+              <lesson.icon size={16} />
+              {lesson.label}
+            </b>
+            <span>{lesson.text}</span>
+            <button
+              aria-label="Exit tutorial"
+              title="Exit tutorial"
+              onClick={() => setCoach(false)}
+            >
               <X size={16} />
             </button>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="hint" aria-live="polite">
+            {busy ? (
+              <LoaderCircle className="spinner" />
+            ) : skill === null ? (
+              <MousePointer2 fill="currentColor" />
+            ) : (
+              <Crosshair />
+            )}
+            {tip}
+            {skill !== null && (
+              <button onClick={() => setSkill(null)} aria-label="Cancel ability">
+                <X size={16} />
+              </button>
+            )}
+            {!session && turn === 1 && playable && !queue.length && skill === null && (
+              <button className="teach" onClick={teach}>
+                <BookOpen size={15} />
+                Tutorial
+              </button>
+            )}
+          </div>
+        )}
         {!panel && warning && <p className="error">{warning}</p>}
       </main>
-      <footer>
+      <footer onClickCapture={music.unlock}>
         <div className="tray">
           <div className="meter">
             <div className="energy">
               <Zap fill="currentColor" />
               Energy{' '}
               <b>
-                {left}
+                {displayedEnergy}
                 <small>/5</small>
               </b>
             </div>
             <div className="pips">
               {[0, 1, 2, 3, 4].map((j) => (
-                <span key={j} className={j < left ? 'full' : ''} />
+                <span key={j} className={j < displayedEnergy ? 'full' : ''} />
               ))}
             </div>
-            <div className="under">{queue.length} / 3 moves queued</div>
+            <div className="under">
+              {frame ? names[displayedHero] : queue.length + ' / 3 moves queued'}
+            </div>
           </div>
-          <div className="skills">
-            {moves[hero].map((m, k) => {
-              const cooldown = k === 3 && !!board[hero + 12]
+          <div className={'skills' + (lesson || frame ? ' hideTips' : '')}>
+            {moves[displayedHero].map((m, k) => {
+              const cooldown = k === 3 && !!shown[displayedHero + 12]
               const disabled = disabledSkill(k)
               return (
                 <button
                   key={k}
-                  className={'skill ' + (k === skill ? 'chosen' : '')}
+                  className={
+                    'skill ' +
+                    (k === (frame ? frame.move[1] : skill) ? 'chosen' : '') +
+                    (lesson?.suggest === k ? ' suggested' : '')
+                  }
                   aria-label={m + ' · ' + cost[k] + ' energy'}
                   aria-pressed={k === skill}
                   aria-disabled={disabled}
                   onClick={() => !disabled && choose(k)}
                 >
                   <span className="iconWrap">
-                    <IconArt i={hero} k={k} />
+                    <IconArt i={displayedHero} k={k} />
                     <span className="price">
                       <Zap fill="currentColor" />
                       {cost[k]}
@@ -650,9 +699,9 @@ export default function App({ game }: { game: Engine }) {
                   <span className="skillName">{m}</span>
                   <span className="tooltip">
                     <b>
-                      {names[hero]} · {m}
+                      {names[displayedHero]} · {m}
                     </b>
-                    {effects[role[hero]][k]}
+                    {effects[role[displayedHero]][k]}
                     {cooldown ? ' On cooldown.' : k === 3 ? ' One turn cooldown.' : ''}
                   </span>
                 </button>
@@ -660,14 +709,21 @@ export default function App({ game }: { game: Engine }) {
             })}
           </div>
           <div className="end">
-            <button
-              className="primary"
-              onClick={() => (winner ? open('Result') : commit())}
-              disabled={(!winner && !needed && (!queue.length || !playable)) || !!busy}
-            >
-              {winner ? 'Results' : needed ? 'Roll energy' : 'End turn'}
-              <ChevronsRight strokeWidth={3.5} />
-            </button>
+            {frame ? (
+              <button className="primary" onClick={replay.skip}>
+                Skip
+                <FastForward />
+              </button>
+            ) : (
+              <button
+                className={'primary' + (lesson?.end ? ' suggested' : '')}
+                onClick={() => (winner ? open('Result') : commit())}
+                disabled={(!winner && !needed && (!queue.length || !playable)) || !!busy}
+              >
+                {winner ? 'Results' : needed ? 'Roll energy' : 'End turn'}
+                <ChevronsRight strokeWidth={3.5} />
+              </button>
+            )}
             {queue.length ? (
               <button className="under undo" onClick={undo} disabled={!!busy}>
                 <Undo2 /> Undo move
@@ -692,7 +748,8 @@ export default function App({ game }: { game: Engine }) {
           if (e.target === dialog.current) setPanel(null)
         }}
       >
-        <section>
+        <section key={panel}>
+          {panel === 'Result' && winner === side + 1 && <Celebration />}
           <button className="close" aria-label="Close" onClick={() => setPanel(null)}>
             <X />
           </button>
@@ -706,35 +763,13 @@ export default function App({ game }: { game: Engine }) {
                   : panel}
           </h2>
           {panel === 'How to play' && (
-            <>
-              <p>
-                Knock out all three rivals. After 20 rounds, the team with the most HP wins. Equal
-                HP means a draw.
-              </p>
-              <ol>
-                <li>
-                  Pick a hero on the left. Hover over abilities for details or press 1–4 to select
-                  one.
-                </li>
-                <li>
-                  Choose a highlighted target. Each hero can act once. Click a queued hero to undo
-                  from that move onward.
-                </li>
-                <li>
-                  Both squads receive the same 3–5 energy each round. Unused energy expires. The
-                  fourth ability needs one turn to recharge.
-                </li>
-                <li>
-                  End your turn to play your moves in order. Armor absorbs damage first and caps at
-                  40.
-                </li>
-              </ol>
-              <p>
-                In practice the bot responds automatically. For devnet matches, open the wallet
-                menu.
-              </p>
-            </>
+            <Guide
+              canCoach={!session && playable}
+              onCoach={teach}
+              onWallet={() => open('Devnet')}
+            />
           )}
+          {panel === 'Arena radio' && music.controls}
           {panel === 'Heroes' && (
             <div className="gallery">
               {names.map((n, i) => (
@@ -820,7 +855,7 @@ export default function App({ game }: { game: Engine }) {
               </button>
             </>
           )}
-          {busy && <p>{busy}…</p>}
+          {requestStatus && <p>{requestStatus}…</p>}
           {warning && <p className="error">{warning}</p>}
         </section>
       </dialog>
