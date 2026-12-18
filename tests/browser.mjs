@@ -14,8 +14,14 @@ try {
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(process.env.APP_URL || 'http://localhost:5173')
     const cards = page.locator('.fighter')
-    await cards.first().waitFor()
-    assert.equal(await cards.count(), 6)
+    await page.locator('.battleBtn').waitFor()
+    assert.equal(await page.locator('.pick').count(), 12)
+    await page.locator('.pick').nth(6).click()
+    assert.equal(
+      await page.locator('.slots button').first().getAttribute('aria-label'),
+      'Slot 1 Hare Trigger',
+    )
+    await page.getByText('Starter squad', { exact: true }).click()
     await page.evaluate(() => document.fonts.ready)
     assert.equal(await page.evaluate(() => document.body.scrollWidth), width)
     const button = (name) => page.getByRole('button', { name, exact: true })
@@ -37,12 +43,13 @@ try {
     await page.getByText('3. Roll and play').waitFor()
     await button('First turn').click()
     await button('Guide my turn').click()
-    assert.match(await page.locator('.coaching').innerText(), /Peck Attack/)
+    assert.equal(await cards.count(), 6)
+    assert.match(await page.locator('.coaching').innerText(), /Peck Attack|Thundercluck/)
     await page.locator('.skill.suggested').click()
     await page.locator('.foe.target').first().click()
-    assert.match(await page.locator('.coaching').innerText(), /Veggie Guard/)
+    assert.match(await page.locator('.coaching').innerText(), /Jab Salad|Broc Rocket/)
     await page.locator('.skill.suggested').click()
-    await page.locator('.ally.target').first().click()
+    await page.locator('.foe.target').first().click()
     if (await page.locator('.skill.suggested').count()) {
       await page.locator('.skill.suggested').click()
       await page.locator('.foe.target').first().click()
@@ -51,8 +58,9 @@ try {
     // Each impact is visible for less than half a second. Check every animation frame.
     await page.waitForFunction(() => document.querySelector('.combat .missile'))
     await page.waitForFunction(() => document.querySelector('.foe.struck'))
-    await page.waitForFunction(() => document.querySelector('.combat.healing'))
-    await page.waitForFunction(() => document.querySelector('.ally.restored .armorFx'))
+    await page.waitForFunction(() =>
+      document.querySelector('.burst strong')?.textContent.includes('2×'),
+    )
     await button('Skip').click()
     await page.getByText('Round 02').waitFor()
     assert.equal(await page.locator('.combat').count(), 0)
@@ -69,7 +77,10 @@ try {
     await button('Play music').waitFor()
 
     await page.reload()
+    await page.locator('.pick').nth(6).click()
+    await button('Quick battle').click()
     await cards.first().waitFor()
+    assert.match(await cards.first().innerText(), /HARE TRIGGER/i)
     await button('Tutorial').click()
     await button('Exit tutorial').click()
     assert.equal(await music.evaluate((el) => el.paused), true)
@@ -117,8 +128,25 @@ try {
     }
     const result = await page.locator('h2').innerText()
     assert.match(result, /Victory|Defeat|Draw/i)
+    await page.locator('.loot').waitFor()
+    const profile = await page.evaluate(() => JSON.parse(localStorage.getItem('arena.profile.v2')))
+    assert.equal(profile.played, 1)
+    assert.equal(profile.mastery[6], 1)
+    assert.ok(profile.stars >= 5)
     await page.getByText('Play again').click()
     assert.equal(await page.locator('.ko').count(), 0)
+    await page.reload()
+    await button('Player rewards').click()
+    await page.locator('.rewards').waitFor()
+    if (profile.stars >= 30) {
+      await page.locator('.frameBuy').nth(1).click()
+      await page.getByText('Solar flare').waitFor()
+      const purchased = await page.evaluate(() =>
+        JSON.parse(localStorage.getItem('arena.profile.v2')),
+      )
+      assert.equal(purchased.frame, 1)
+      assert.equal(purchased.stars, profile.stars - 30)
+    }
     assert.deepEqual(errors, [])
     console.log(width, turns, result, 'restarted')
     await page.close()

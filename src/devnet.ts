@@ -1,5 +1,6 @@
 import {
   PublicKey,
+  Keypair,
   Transaction,
   TransactionInstruction,
   Connection,
@@ -50,6 +51,7 @@ export function createIx(
   guest: PublicKey,
   validator: PublicKey,
   nonce: Uint8Array,
+  v2?: { roster: number[]; session: PublicKey },
 ) {
   const match = PublicKey.findProgramAddressSync(
     [Buffer.from('arena'), host.toBuffer(), nonce],
@@ -67,22 +69,30 @@ export function createIx(
       meta(DELEGATION_PROGRAM_ID),
       meta(SystemProgram.programId),
     ],
-    data: Buffer.from([0, ...nonce, ...guest.toBytes(), ...validator.toBytes()]),
+    data: Buffer.from([
+      0,
+      ...nonce,
+      ...guest.toBytes(),
+      ...validator.toBytes(),
+      ...(v2 ? [...v2.roster, ...v2.session.toBytes()] : []),
+    ]),
   })
   return { match, ix }
 }
 export function matchIx(programId: PublicKey, player: PublicKey, match: PublicKey, data: number[]) {
   const identity = PublicKey.findProgramAddressSync([Buffer.from('identity')], programId)[0]
   const extra =
-    data[0] >= 3
-      ? [meta(MAGIC_CONTEXT_ID, true), meta(MAGIC_PROGRAM_ID)]
-      : [
-          meta(identity),
-          meta(queue, true),
-          meta(SystemProgram.programId),
-          meta(SYSVAR_SLOT_HASHES_PUBKEY),
-          meta(vrf),
-        ]
+    data[0] >= 5
+      ? []
+      : data[0] >= 3
+        ? [meta(MAGIC_CONTEXT_ID, true), meta(MAGIC_PROGRAM_ID)]
+        : [
+            meta(identity),
+            meta(queue, true),
+            meta(SystemProgram.programId),
+            meta(SYSVAR_SLOT_HASHES_PUBKEY),
+            meta(vrf),
+          ]
   return new TransactionInstruction({
     programId,
     keys: [meta(player, true, true), meta(match, true), ...extra],
@@ -95,13 +105,19 @@ const base = new Connection(
   'confirmed',
 )
 const er = new Connection(endpoint, 'confirmed')
-async function send(conn: Connection, p: Player, ix: TransactionInstruction) {
+async function send(conn: Connection, p: Player, ix: TransactionInstruction, key?: Keypair) {
+  if (
+    key &&
+    (conn !== er || ![1, 2].includes(ix.data[0]) || !key.publicKey.equals(ix.keys[0].pubkey))
+  )
+    throw Error('Invalid session action.')
   const latest = await conn.getLatestBlockhash()
-  const tx = new Transaction({ feePayer: p.key, ...latest }).add(
+  const tx = new Transaction({ feePayer: key?.publicKey ?? p.key, ...latest }).add(
     ComputeBudgetProgram.setComputeUnitLimit({ units: 500000 }),
     ix,
   )
-  const signed = await p.wallet.signTransaction(tx)
+  if (key) tx.sign(key)
+  const signed = key ? tx : await p.wallet.signTransaction(tx)
   const signature = await conn.sendRawTransaction(signed.serialize(), { skipPreflight: false })
   for (let i = 0; i < 45; i++) {
     const status = (await conn.getSignatureStatus(signature)).value
@@ -117,6 +133,8 @@ export async function openMatch(
   opponent: string,
   resume: string,
   onAddress: (s: string) => void,
+  roster: number[],
+  useSession: boolean,
 ) {
   const program = new PublicKey(id)
   if (!(await base.getGenesisHash()).startsWith('EtWTRABZaYq6iMfeYKouRu166VU2xqa1'))
@@ -124,6 +142,8 @@ export async function openMatch(
   if (!(await base.getAccountInfo(program))?.executable)
     throw Error('Game program is not deployed on devnet at this address.')
   let match: PublicKey
+  // Never persist a secret. A reload requires a fresh wallet grant to play silently.
+  let key = !resume && useSession ? Keypair.generate() : undefined
   if (resume) {
     match = new PublicKey(resume)
   } else {
@@ -142,6 +162,7 @@ export async function openMatch(
       guest,
       new PublicKey(result.identity),
       crypto.getRandomValues(new Uint8Array(8)),
+      { roster, session: key?.publicKey ?? PublicKey.default },
     )
     match = init.match
     onAddress(match.toBase58())
@@ -149,18 +170,26 @@ export async function openMatch(
   }
   async function read(conn = er) {
     const account = await conn.getAccountInfo(match)
-    if (!account?.owner.equals(program) || account.data.length !== 108) return null
+    if (!account?.owner.equals(program) || ![108, 196].includes(account.data.length)) return null
     const bytes = account.data
     const host = new PublicKey(bytes.subarray(0, 32)),
       guest = new PublicKey(bytes.subarray(32, 64))
     if (!host.equals(p.key) && !guest.equals(p.key))
       throw Error('This wallet is not a player in this match.')
+    const v2 = bytes.length === 196
+    const offset = host.equals(p.key) ? 115 : 155
+    const delegate = v2 ? new PublicKey(bytes.subarray(offset, offset + 32)) : PublicKey.default
+    const expires = v2 ? Number(bytes.readBigInt64LE(offset + 32)) : 0
     return {
+      v2,
+      delegate,
+      expires,
+      ready: !v2 || !!bytes[195],
       settled: conn === base,
       side: host.equals(p.key) ? 0 : 1,
       bot: guest.equals(PublicKey.default),
       pending: !!bytes[64],
-      board: new Uint8Array(bytes.subarray(65)),
+      board: new Uint8Array(bytes.subarray(65, v2 ? 115 : 108)),
     }
   }
   async function latest() {
@@ -176,15 +205,56 @@ export async function openMatch(
   }
   if (!state)
     throw Error('Waiting for delegation. Resume by match address on the same MagicBlock validator.')
-  const submit = (data: number[]) => send(er, p, matchIx(program, p.key, match, data))
+  let current = state
+  let manual = !current.v2 || !useSession
+  const submit = (data: number[], signer?: Keypair) =>
+    send(er, p, matchIx(program, signer?.publicKey ?? p.key, match, data), signer)
+  const active = () =>
+    !!key &&
+    key.publicKey.equals(current.delegate) &&
+    current.expires * 1000 > Date.now() &&
+    !current.board[21]
+  const action = async (data: number[]) => {
+    if (manual) return submit(data)
+    if (!active())
+      throw Error('Session unavailable. Renew in Match details or select wallet signing.')
+    try {
+      return await submit(data, key)
+    } catch (e) {
+      throw Error(
+        'Session action failed. Check Match details before retrying. ' +
+          (e instanceof Error ? e.message : String(e)),
+      )
+    }
+  }
+  async function refresh() {
+    const next = await latest()
+    if (next) current = next
+    return next
+  }
   return {
     address: match.toBase58(),
-    state,
-    read: latest,
-    roll: () => submit([1]),
-    play: (round: number, q: Move[]) => submit([2, round, ...q.flat()]),
+    get state() {
+      return current
+    },
+    active,
+    get manual() {
+      return manual
+    },
+    read: refresh,
+    roll: () => action([1]),
+    play: (round: number, q: Move[]) => action([2, round, ...q.flat()]),
+    async authorize(join: boolean, enable: boolean) {
+      const next = enable ? Keypair.generate() : undefined
+      const pub = (next?.publicKey ?? PublicKey.default).toBytes()
+      await submit(join ? [7, ...roster.slice(0, 3), ...pub] : enable ? [5, ...pub] : [6])
+      key = next
+      manual = !enable
+      return refresh()
+    },
     async settle(forfeit = false) {
       await submit([forfeit ? 4 : 3])
+      key = undefined
       for (let i = 0; i < 40; i++) {
         await wait(1000)
         const result = await read(base)

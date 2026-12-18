@@ -14,7 +14,7 @@ import {
   ChevronsRight,
 } from 'lucide-react'
 import { Portrait, IconArt } from './art'
-import { cost, friendly, moves, names, effects, role, type Move } from './game'
+import { cost, friendly, moves, names, role, type Move } from './game'
 
 const topics = ['First turn', 'Tactics', 'Devnet']
 export function Guide({
@@ -42,27 +42,27 @@ export function Guide({
             <Portrait i={0} />
             <div>
               <h3>First day on the roof?</h3>Knock out all three rivals. Your squad is on the left.
-              Try this opening for just 3 energy.
+              Choose Quick battle for practice. Try this opening with the starter squad.
             </div>
           </div>
           <div className="lesson">
             <IconArt i={0} k={0} />
             <div>
-              <b>1. Land a hit</b>Pick Captain Cluck, then Peck Attack. Target Hot Mess to queue 18
-              damage for 1 energy.
+              <b>1. Land a hit</b>Use Captain Cluck’s Peck Attack on a rival. Target a hero with low
+              HP.
             </div>
           </div>
           <div className="lesson">
-            <IconArt i={1} k={2} />
+            <IconArt i={1} k={0} />
             <div>
-              <b>2. Protect your striker</b>Use Broc Solid’s Veggie Guard on Captain Cluck. It gives
-              him 24 armor and restores up to 10 HP for 2 energy.
+              <b>2. Chain your hits</b>Use Broc’s Jab Salad on the same rival for 6 extra damage. A
+              third consecutive single hit adds 12.
             </div>
           </div>
           <div className="lesson">
             <ChevronsRight />
             <div>
-              <b>3. End turn</b>Spend any leftover energy with Hocus Purr. Press End turn to resolve
+              <b>3. End turn</b>Add Hocus Purr’s Paw Strike or Moon Hex. Press End turn to resolve
               moves in order, then watch the other squad respond.
             </div>
           </div>
@@ -135,9 +135,9 @@ export function Guide({
           <div className="lesson">
             <Zap />
             <div>
-              <b>3. Roll and play</b>The host presses Roll energy. MagicBlock VRF supplies each
-              round’s roll. The host acts first. Sign each turn and wait for the rollup to confirm
-              it.
+              <b>3. Roll and play</b>A guest locks their lineup before the first roll. A 30-minute
+              session key signs rolls and turns on the MagicBlock rollup. VRF determines the energy
+              roll. Renew or revoke the key in Match details.
             </div>
           </div>
           <div className="lesson">
@@ -163,13 +163,18 @@ export function coachStep(
   queue: Move[],
   energy: number,
   ready: boolean,
+  free: number,
 ) {
   if (skill !== null) {
     const ally = friendly(hero, skill)
     return {
       label: 'Target',
       icon: Crosshair,
-      text: effects[role[hero]][skill] + ' Tap a gold ' + (ally ? 'ally.' : 'rival.'),
+      text: ally
+        ? 'Pick a highlighted teammate.'
+        : queue.length
+          ? 'Hit the same rival again to build a combo.'
+          : 'Pick a rival. The number previews HP and armor loss.',
     }
   }
   if (!ready) {
@@ -180,7 +185,7 @@ export function coachStep(
       end: true,
     }
   }
-  const suggest = (hero === 1 || hero === 2) && energy >= cost[2] ? 2 : 0
+  const suggest = energy > free ? (role[hero] === 2 ? 2 : 1) : 0
   const move = moves[hero][suggest]
   return {
     label: queue.length ? 'Combo' : 'Start',

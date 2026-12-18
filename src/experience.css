@@ -370,7 +370,7 @@
   width: clamp(44px, 5vw, 78px);
   offset-rotate: 0deg;
   filter: drop-shadow(0 0 9px var(--color));
-  animation: fly 0.35s ease-in both;
+  animation: fly 0.27s ease-in both;
 }
 .missile .iconArt {
   box-shadow: 0 0 0 3px var(--color);
@@ -394,12 +394,12 @@
   box-shadow:
     0 0 12px var(--flare),
     inset 0 0 18px var(--flare);
-  animation: ring 0.38s 0.3s cubic-bezier(0.1, 0.55, 0.2, 1) both;
+  animation: ring 0.32s 0.23s cubic-bezier(0.1, 0.55, 0.2, 1) both;
 }
 .burst:after {
   border-color: white;
   border-width: 3px;
-  animation-delay: 0.37s;
+  animation-delay: 0.27s;
 }
 .burst i {
   position: absolute;
@@ -408,7 +408,7 @@
   height: 9px;
   clip-path: polygon(0 50%, 100% 0, 80% 50%, 100% 100%);
   background: var(--color);
-  animation: spark 0.38s 0.3s ease-out both;
+  animation: spark 0.32s 0.23s ease-out both;
 }
 .burst strong {
   position: absolute;
@@ -418,7 +418,7 @@
   paint-order: stroke fill;
   letter-spacing: 0.035em;
   text-shadow: 0 0.11em var(--flare);
-  animation: bam 0.42s 0.29s both;
+  animation: bam 0.35s 0.22s both;
 }
 @keyframes fly {
   0% {

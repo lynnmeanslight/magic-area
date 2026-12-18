@@ -10,7 +10,7 @@ import { engine } from './game'
 import App from './App'
 globalThis.Buffer = Buffer
 const root = createRoot(document.getElementById('root')!)
-fetch('/game.wasm')
+fetch('/game.wasm', { cache: 'no-cache' })
   .then((r) => r.arrayBuffer())
   .then((bytes) => root.render(<App game={engine(bytes)} />))
   .catch(() =>

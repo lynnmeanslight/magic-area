@@ -1,4 +1,4 @@
-import { role, roles, names, hp } from './game'
+import { role, roles, names, health as maxHP } from './game'
 import {
   Swords,
   Shield,
@@ -13,8 +13,8 @@ import {
 export function Portrait({ i }: { i: number }) {
   return (
     <span
-      className="portrait"
-      style={{ backgroundPosition: (i % 3) * 50 + '% ' + (i < 3 ? '0%' : '100%') }}
+      className={'portrait' + (i >= 6 ? ' rookie' : '')}
+      style={{ backgroundPosition: (i % 3) * 50 + '% ' + (i % 6 < 3 ? '0%' : '100%') }}
     />
   )
 }
@@ -37,6 +37,8 @@ export function Role({ i }: { i: number }) {
 }
 export function Fighter({
   i,
+  slot,
+  forecast,
   health,
   armor,
   ally,
@@ -49,6 +51,8 @@ export function Fighter({
   press,
 }: {
   i: number
+  slot: number
+  forecast?: string
   health: number
   armor: number
   ally: boolean
@@ -71,12 +75,18 @@ export function Fighter({
         (delta < 0 || armorDelta < 0 ? 'struck ' : delta > 0 || armorDelta > 0 ? 'restored ' : '') +
         (health ? '' : 'ko ')
       }
-      data-fighter={i}
+      data-fighter={slot}
       disabled={!health}
       onClick={press}
       aria-pressed={active}
       aria-label={
-        (target ? 'Target ' : '') + names[i] + ', ' + health + ' HP' + (order ? ', ' + order : '')
+        (target ? 'Target ' : '') +
+        names[i] +
+        ', ' +
+        health +
+        ' HP' +
+        (order ? ', ' + order : '') +
+        (forecast ? ', ' + forecast : '')
       }
     >
       <span className="frame">
@@ -101,15 +111,16 @@ export function Fighter({
               )}
             </span>
             <span className="bar">
-              <span style={{ width: (health / hp[i]) * 100 + '%' }} />
+              <span style={{ width: (health / maxHP[i]) * 100 + '%' }} />
               <b>
                 <Heart size={13} fill="currentColor" />
-                {health} / {hp[i]}
+                {health} / {maxHP[i]}
               </b>
             </span>
           </span>
         </span>
       </span>
+      {forecast && <span className="forecast">{forecast}</span>}
       {active && (
         <span className="pointer">
           <ChevronRight size={32} strokeWidth={4} />

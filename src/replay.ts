@@ -1,6 +1,6 @@
-import { cost, orders, type Board, type Engine, type Move } from './game'
+import { cost, orders, unit, friendly, area, type Board, type Engine, type Move } from './game'
 
-export type Frame = { move: Move; energy: number; before: Board; after: Board }
+export type Frame = { move: Move; energy: number; combo: number; before: Board; after: Board }
 
 // Replay the orders stored in the new snapshot. Each prefix is evaluated from
 // the original turn start so the engine enforces costs and cooldowns only once.
@@ -12,10 +12,17 @@ export function framesFor(game: Engine, previous: Board, confirmed: Board): Fram
     const moves = orders(confirmed, side)
     const start = current
     let energy = start[20]
+    let last = -1,
+      combo = 0
     for (let index = 0; index < moves.length; index++) {
       const after = game.preview(start, moves.slice(0, index + 1))
       if (!after) return []
-      frames.push({ move: moves[index], energy, before: current, after })
+      const [slot, k, t] = moves[index],
+        id = unit(start, slot)
+      const direct = start[49] && !friendly(id, k) && !area(id, k)
+      combo = direct ? (last === t ? combo + 1 : 1) : 0
+      last = direct ? t : -1
+      frames.push({ move: moves[index], energy, combo, before: current, after })
       energy -= cost[moves[index][1]]
       current = after
     }

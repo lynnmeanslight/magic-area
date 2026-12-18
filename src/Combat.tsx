@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { area, friendly, role, hp } from './game'
+import { area, friendly, role, hp, unit, moves } from './game'
 import type { Frame } from './replay'
-import { IconArt } from './art'
+import { IconArt, Portrait } from './art'
 import type { Cue } from './music'
 
 export function useReplay(ping: (cue: Cue) => void) {
@@ -28,17 +28,18 @@ export function useReplay(ping: (cue: Cue) => void) {
   useEffect(() => {
     if (!frame) return
     const [i, k] = frame.move
+    const intro = k === 3 ? 460 : 0
     const hit = window.setTimeout(() => {
       setImpact(true)
-      sound.current(friendly(i, k) ? 'guard' : 'impact')
-    }, 320)
+      sound.current(friendly(unit(frame.before, i), k) ? 'guard' : 'impact')
+    }, 245 + intro)
     const advance = window.setTimeout(() => {
       if (frames.length === 1) skip()
       else {
         setFrames(frames.slice(1))
         setImpact(false)
       }
-    }, 760)
+    }, 610 + intro)
     return () => {
       clearTimeout(hit)
       clearTimeout(advance)
@@ -64,7 +65,8 @@ function flight(from: Point, to: Point, width: number): Flight {
   }
 }
 export function Combat({ frame }: { frame: Frame }) {
-  const [i, k, target] = frame.move
+  const [slot, k, target] = frame.move
+  const i = unit(frame.before, slot)
   const help = friendly(i, k)
   const root = useRef<HTMLDivElement>(null)
   const [paths, setPaths] = useState<Flight[]>([])
@@ -80,7 +82,7 @@ export function Combat({ frame }: { frame: Frame }) {
           y: box.top - bounds.top + box.height / 2,
         }
       }
-      const from = point(i)
+      const from = point(slot)
       const targets = area(i, k)
         ? hp
             .map((_, n) => n)
@@ -94,7 +96,19 @@ export function Combat({ frame }: { frame: Frame }) {
     return () => observer.disconnect()
   }, [frame])
   return (
-    <div ref={root} className={'combat ' + (help ? 'healing' : '')} aria-hidden="true">
+    <div
+      ref={root}
+      className={'combat ' + (help ? 'healing ' : '') + (k === 3 ? 'ultimate' : '')}
+      aria-hidden="true"
+    >
+      {k === 3 && (
+        <div className="cutIn">
+          <Portrait i={i} />
+          <div>
+            Ultimate<strong>{moves[i][k]}</strong>
+          </div>
+        </div>
+      )}
       {paths.map(({ path, to }, j) => (
         <div key={j}>
           <svg className="trail">
@@ -107,7 +121,7 @@ export function Combat({ frame }: { frame: Frame }) {
             {Array.from({ length: 9 }, (_, n) => (
               <i key={n} style={{ '--angle': n * 40 + 'deg' } as CSSProperties} />
             ))}
-            <strong>{cries[role[i]][k]}</strong>
+            <strong>{frame.combo > 1 ? frame.combo + '× combo!' : cries[role[i]][k]}</strong>
           </div>
         </div>
       ))}

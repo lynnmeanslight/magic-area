@@ -1,4 +1,5 @@
 #![allow(unexpected_cfgs)]
+mod arena;
 mod game;
 use ephemeral_rollups_sdk::{
     consts::*,
@@ -24,7 +25,8 @@ type Result = std::result::Result<(), ProgramError>;
 entrypoint!(process_instruction);
 
 // Match account = two public keys (zero CPU), pending bit, game::Board.
-const SIZE: usize = 108;
+#[cfg(test)]
+const SIZE: usize = arena::V1;
 fn process_instruction(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> Result {
     if ix.starts_with(&EXTERNAL_UNDELEGATE_DISCRIMINATOR) {
         let [pda, buffer, payer, system, ..] = a else {
@@ -55,7 +57,12 @@ fn process_instruction(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> Result {
         else {
             return Err(Bad);
         };
-        if ix.len() != 73
+        let size = if ix.len() == 111 {
+            arena::V2
+        } else {
+            arena::V1
+        };
+        if !matches!(ix.len(), 73 | 111)
             || id != owner_program.key
             || *system_program.key != SYSTEM
             || *delegation_program.key != ephemeral_rollups_sdk::id()
@@ -72,8 +79,8 @@ fn process_instruction(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> Result {
             &create_account(
                 signer.key,
                 &key,
-                Rent::get()?.minimum_balance(SIZE),
-                SIZE as u64,
+                Rent::get()?.minimum_balance(size),
+                size as u64,
                 id,
             ),
             &[signer.clone(), pda.clone(), system_program.clone()],
@@ -81,9 +88,7 @@ fn process_instruction(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> Result {
         )?;
         {
             let mut d = pda.try_borrow_mut_data()?;
-            d[..32].copy_from_slice(signer.key.as_ref());
-            d[32..64].copy_from_slice(&ix[9..41]);
-            d[65..].copy_from_slice(&game::initial());
+            arena::create(&mut d, ix, signer.key)?;
         }
         return delegate_account(
             DelegateAccounts {
@@ -103,34 +108,30 @@ fn process_instruction(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> Result {
             },
         );
     }
-    if pda.owner != id || pda.data_len() != SIZE {
+    if pda.owner != id || !matches!(pda.data_len(), arena::V1 | arena::V2) {
         return Err(Invalid);
     }
     let mut d = pda.try_borrow_mut_data()?;
-    let (header, bytes) = d.split_at_mut(65);
-    let board: &mut game::Board = bytes.try_into().map_err(|_| Invalid)?;
+    let board = &mut arena::load(&d);
     if ix.len() == 40 && ix.starts_with(b"Energy!") {
         let identity = Pubkey::find_program_address(&[IDENTITY, id.as_ref()], &VRF_PROGRAM_ID).0;
         if identity != *signer.key
             || ix[7] != board[18]
-            || header[64] != 1
+            || d[64] != 1
             || !game::roll(board, ix[8], ix[9])
         {
             return Err(Bad);
         }
-        header[64] = 0;
+        d[64] = 0;
+        arena::save(&mut d, board);
         return Ok(());
     }
-    let cpu = header[32..64] == [0; 32];
-    let side = if header[..32] == signer.key.to_bytes() {
-        0
-    } else if !cpu && header[32..64] == signer.key.to_bytes() {
-        1
-    } else {
-        return Err(Bad);
+    let cpu = d[32..64] == [0; 32];
+    let Some(side) = arena::resolve(&mut d, signer.key, ix, board)? else {
+        return Ok(());
     };
     match ix {
-        [1] if board[20] == 0 && header[64] == 0 && board[21] == 0 && side == 0 => {}
+        [1] if board[20] == 0 && d[64] == 0 && board[21] == 0 && side == 0 => {}
         [2, round, moves @ ..] if board[18] == *round && board[19] == side => {
             if !game::play(board, moves) {
                 return Err(Bad);
@@ -138,6 +139,7 @@ fn process_instruction(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> Result {
             if cpu && board[21] == 0 && !game::bot(board) {
                 return Err(Bad);
             }
+            arena::save(&mut d, board);
             if board[21] != 0 || board[19] == 1 {
                 return Ok(());
             }
@@ -155,6 +157,7 @@ fn process_instruction(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> Result {
                 }
                 board[21] = 2 - side;
             }
+            arena::save(&mut d, board);
             drop(d);
             return MagicIntentBundleBuilder::new(signer.clone(), context.clone(), magic.clone())
                 .commit_and_undelegate(&[pda.clone()])
@@ -163,7 +166,7 @@ fn process_instruction(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> Result {
         _ => return Err(Bad),
     }
     // A pending request freezes play. The discriminator binds a callback to this round.
-    header[64] = 1;
+    d[64] = 1;
     let round = board[18];
     drop(d);
     let [identity, queue, system, hashes, vrf] = extra else {
@@ -223,7 +226,7 @@ mod tests {
         data[..32].copy_from_slice(player.as_ref());
         data[32..64].copy_from_slice(opponent.as_ref());
         data[64] = 1;
-        data[65..].copy_from_slice(&game::initial());
+        data[65..].copy_from_slice(&game::initial()[..43]);
         let key = Pubkey::new_unique();
         let mut call = |who: &Pubkey, signed, ix: &[u8]| {
             let (mut a, mut b) = (1, 1);
@@ -262,6 +265,18 @@ mod integration_tests {
 
     struct Capture(Arc<Mutex<Vec<Instruction>>>);
     impl SyscallStubs for Capture {
+        fn sol_get_clock_sysvar(&self, address: *mut u8) -> u64 {
+            // Sysvar::get supplies a writable buffer for one Clock.
+            unsafe {
+                address
+                    .cast::<solana_program::clock::Clock>()
+                    .write_unaligned(solana_program::clock::Clock {
+                        unix_timestamp: 1000,
+                        ..Default::default()
+                    })
+            }
+            0
+        }
         fn sol_invoke_signed(
             &self,
             ix: &Instruction,
@@ -283,10 +298,16 @@ mod integration_tests {
         let host = Pubkey::new_unique();
         let key = Pubkey::new_unique();
         let identity = Pubkey::find_program_address(&[IDENTITY], &id).0;
-        let mut data = [0; SIZE];
-        data[..32].copy_from_slice(host.as_ref());
-        data[65..].copy_from_slice(&game::initial());
-        let mut balances = [1; 9];
+        let session = Pubkey::new_unique();
+        let mut data = [0; arena::V2];
+        let mut ix = [0; 111];
+        ix[73..79].copy_from_slice(&[8, 7, 6, 3, 4, 5]);
+        ix[79..111].copy_from_slice(session.as_ref());
+        arena::create(&mut data, &ix, &host).unwrap();
+        assert_eq!(&data[65..71], &[95, 120, 95, 100, 90, 125]);
+        assert_eq!(data[195], 1);
+        assert_eq!(i64::from_le_bytes(data[147..155].try_into().unwrap()), 2800);
+        let mut balances = [1; 10];
         let mut funds = balances.iter_mut();
         let owner = SYSTEM;
         let account = |address, lamports| {
@@ -311,7 +332,15 @@ mod integration_tests {
             false,
         );
         let vrf_accounts = [
-            signer.clone(),
+            AccountInfo::new(
+                &session,
+                true,
+                true,
+                funds.next().unwrap(),
+                &mut [],
+                &owner,
+                false,
+            ),
             pda.clone(),
             account(&identity, funds.next().unwrap()),
             account(&DEFAULT_EPHEMERAL_QUEUE, funds.next().unwrap()),
@@ -336,6 +365,7 @@ mod integration_tests {
         let sent = instructions.lock().unwrap();
         assert_eq!(sent.len(), 2);
         assert_eq!(sent[0].program_id, VRF_PROGRAM_ID);
+        assert_eq!(sent[0].accounts[0].pubkey, session);
         assert_eq!(sent[0].data[0], 10);
         let request: RequestRandomness = borsh::from_slice(&sent[0].data[8..]).unwrap();
         assert_eq!(request.callback_program_id, id);

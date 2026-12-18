@@ -1,6 +1,6 @@
 {
   "name": "magic-area",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,6 +10,8 @@
     "preview": "vite preview",
     "wasm": "rustc --edition 2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=z -C panic=abort -C strip=symbols program/src/practice.rs -o public/game.wasm",
     "test:browser": "node tests/browser.mjs",
+    "test:wallet": "node --import tsx tests/wallet.mjs",
+    "check:devnet": "node --import tsx scripts/check-devnet.mjs",
     "sbf": "cd program && cargo build-sbf --arch v3",
     "portable": "npm run build && node scripts/portable.mjs"
   },

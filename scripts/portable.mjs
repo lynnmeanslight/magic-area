@@ -28,7 +28,7 @@ const result = await build({
 const output = result.output
 const js = output.find((x) => x.type === 'chunk' && x.isEntry).code
 let css = output.find((x) => x.fileName.endsWith('.css')).source
-for (const name of ['heroes', 'skills', 'arena']) {
+for (const name of ['heroes', 'rookies', 'skills', 'arena']) {
   css = css.replaceAll('/' + name + '.png', await data('public/' + name + '.png', 'image/png'))
 }
 const logo = await data('public/bolt.svg', 'image/svg+xml')
