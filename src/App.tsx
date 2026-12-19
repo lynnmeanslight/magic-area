@@ -1,8 +1,10 @@
-import { useEffect, useState, useRef, type CSSProperties } from 'react'
+import { lazy, Suspense, useEffect, useState, useRef, type CSSProperties } from 'react'
 import {
   Swords,
   Users,
   ScrollText,
+  Layers,
+  Trophy,
   BookOpen,
   FastForward,
   Wallet,
@@ -51,7 +53,11 @@ import { Draft, Rewards } from './Draft'
 import { award, equip, frames, level, loadProfile, saveProfile, type Loot } from './progress'
 import './v2.css'
 
+import type { Cup } from './prizes'
+const Club = lazy(() => import('./Club'))
 type Panel =
+  | 'Cards'
+  | 'Cups'
   | 'Rewards'
   | 'Arena radio'
   | 'Heroes'
@@ -65,6 +71,11 @@ const nav = [
   ['Arena', Swords],
   ['Heroes', Users],
   ['Battle log', ScrollText],
+] as const
+const lobbyNav = [
+  ['Arena', Swords],
+  ['Cards', Layers],
+  ['Cups', Trophy],
 ] as const
 const squad = (s: number) => [3 * s, 3 * s + 1, 3 * s + 2]
 const describe = (board: Board, [slot, k, t]: Move) => {
@@ -84,6 +95,7 @@ export default function App({ game }: { game: Engine }) {
   const [lobby, setLobby] = useState(true)
   const [rookie, setRookie] = useState(true)
   const [fast, setFast] = useState(true)
+  const [cup, setCup] = useState<Cup>()
   const [matchInfo, setMatchInfo] = useState<Session['state']>()
   const autoRoll = useRef('')
   useEffect(() => {
@@ -163,6 +175,7 @@ export default function App({ game }: { game: Engine }) {
   function practice() {
     clear()
     setSession(undefined)
+    setCup(undefined)
     setMatchInfo(undefined)
     setLoot(undefined)
     autoRoll.current = ''
@@ -180,6 +193,7 @@ export default function App({ game }: { game: Engine }) {
   function home() {
     clear()
     setSession(undefined)
+    setCup(undefined)
     setMatchInfo(undefined)
     setLog([])
     setPanel(null)
@@ -386,20 +400,21 @@ export default function App({ game }: { game: Engine }) {
   function connect() {
     void request('Connecting', async () => setPlayer(await (await import('./devnet')).connect()))
   }
-  function start() {
+  function start(tournament?: Cup, resumeRun = '') {
     void request('Opening match', async () => {
       const { openMatch } = await import('./devnet')
       const match = await openMatch(
         player!,
         program.trim(),
-        mode === 'Invite' ? guest.trim() : '',
-        mode === 'Resume' ? address.trim() : '',
+        !tournament && mode === 'Invite' ? guest.trim() : '',
+        tournament ? resumeRun : mode === 'Resume' ? address.trim() : '',
         (a) => {
           lastMatch.current = a
           setAddress(a)
         },
-        [...profile.team, ...opponents(profile.team)],
+        [...profile.team, ...(tournament ? [3, 4, 5] : opponents(profile.team))],
         fast,
+        tournament,
       )
       clear()
       setLog([])
@@ -408,6 +423,7 @@ export default function App({ game }: { game: Engine }) {
       setLobby(false)
       setLoot(undefined)
       setCopied(false)
+      setCup(tournament)
       setSession(match)
       setMatchInfo(match.state)
       setAddress(match.address)
@@ -564,6 +580,12 @@ export default function App({ game }: { game: Engine }) {
       return (
         <>
           <p>MagicBlock Ephemeral Rollup · Solana devnet</p>
+          {cup && (
+            <p>
+              Free entry · Commit and post before {new Date(cup.ends).toLocaleString()}. Cup{' '}
+              {cup.address.slice(0, 7)}…
+            </p>
+          )}
           <p>Match address for your opponent or to resume</p>
           <code>{session.address}</code>
           <button
@@ -707,7 +729,7 @@ export default function App({ game }: { game: Engine }) {
             </p>
             {mode !== 'Resume' && (
               <p>
-                Use test SOL for rent and fees. New matches require the V2 program.{' '}
+                Use test SOL for rent and fees. Cards and cups require the V3 program.{' '}
                 {mode === 'Invite' ? 'Share the match address from this menu after creation.' : ''}
               </p>
             )}
@@ -719,7 +741,7 @@ export default function App({ game }: { game: Engine }) {
                 (mode === 'Invite' && !guest.trim()) ||
                 (mode === 'Resume' && !address.trim())
               }
-              onClick={start}
+              onClick={() => start()}
             >
               {mode === 'Resume' ? 'Open match' : 'Create match'}
             </button>
@@ -744,18 +766,14 @@ export default function App({ game }: { game: Engine }) {
             </span>
           </div>
           <nav>
-            {nav.map(([name, Icon]) => (
+            {(lobby ? lobbyNav : nav).map(([name, Icon]) => (
               <button
                 key={name}
                 className={(panel ?? 'Arena') === name ? 'current' : ''}
-                onClick={() =>
-                  name === 'Arena'
-                    ? setPanel(null)
-                    : open(lobby && name === 'Battle log' ? 'Rewards' : name)
-                }
+                onClick={() => (name === 'Arena' ? setPanel(null) : open(name))}
               >
                 <Icon />
-                {lobby && name === 'Battle log' ? 'Rewards' : name}
+                {name}
               </button>
             ))}
           </nav>
@@ -800,6 +818,7 @@ export default function App({ game }: { game: Engine }) {
           rookie={rookie}
           difficulty={setRookie}
           rewards={() => open('Rewards')}
+          heroes={() => open('Heroes')}
         />
       ) : (
         <>
@@ -976,6 +995,7 @@ export default function App({ game }: { game: Engine }) {
       )}
       <dialog
         ref={dialog}
+        className={panel === 'Cards' || panel === 'Cups' ? 'clubDialog' : ''}
         onCancel={() => setPanel(null)}
         onClick={(e) => {
           if (e.target === dialog.current) setPanel(null)
@@ -995,6 +1015,23 @@ export default function App({ game }: { game: Engine }) {
                   ? 'Hero intel'
                   : panel}
           </h2>
+          {(panel === 'Cards' || panel === 'Cups') && (
+            <Suspense fallback={<p>Opening {panel}…</p>}>
+              <Club
+                tab={panel}
+                program={program.trim()}
+                player={player}
+                connect={connect}
+                busy={!!busy}
+                team={profile.team}
+                fast={fast}
+                setFast={setFast}
+                play={start}
+                match={session?.address}
+                cup={cup}
+              />
+            </Suspense>
+          )}
           {panel === 'How to play' && (
             <Guide
               canCoach={lobby || (!session && playable)}
@@ -1096,6 +1133,18 @@ export default function App({ game }: { game: Engine }) {
               ) : (
                 <>
                   {settled && <p>Result confirmed on devnet.</p>}
+                  {settled && winner === side + 1 && session?.state.v2 && (
+                    <>
+                      {cup && (
+                        <button className="primary" onClick={() => open('Cups')}>
+                          <Trophy /> Post cup score
+                        </button>
+                      )}
+                      <button className="secondary" onClick={() => open('Cards')}>
+                        <Layers /> Claim hero card
+                      </button>
+                    </>
+                  )}
                   <button className="primary" onClick={practice}>
                     {session ? 'Back to practice' : 'Play again'}
                   </button>

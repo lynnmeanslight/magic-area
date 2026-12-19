@@ -1,6 +1,6 @@
-# Upgrade Magic Area V2 on Solana devnet
+# Upgrade Magic Area V3 on Solana devnet
 
-The existing program address is `CvT5uAYfJP73csxanhR3bnhpnJQPf6FRwh4o7q3mfDkK`. Keep that address. V2 supports the old 108-byte accounts. Existing matches keep the old rules. Start a new match for the new features.
+The existing program address is `CvT5uAYfJP73csxanhR3bnhpnJQPf6FRwh4o7q3mfDkK`. Keep that address. V3 adds card minting and tournament instructions. One in-place upgrade covers both. Existing 108-byte and 196-byte matches retain their rules and need no migration. Start a new run from Cups to compete.
 
 ### 1. Pull and check the release
 
@@ -49,7 +49,16 @@ The verification command exits with an error if the deployed bytes differ. Allow
 1. Connect a test wallet with devnet SOL. Leave **Enable a 30-minute session** on, select CPU and create a match. Keep the address from **Match details**.
 2. Confirm the match is delegated and that the host requests VRF automatically. After the callback expect 3–5 energy. Play several turns. Check that the wallet does not ask for each turn.
 3. Check **Match details** for expiry. To test recovery, reload, use **Resume** with the same address and wallet, then sign **Enable session**. Test revocation by choosing **Revoke and use wallet**.
-4. Finish a new match and sign **Commit result**. Check confirmation and inspect the account with `solana account --url devnet MATCH_PUBLIC_ADDRESS`. Expect ownership by the game program and 196 bytes of V2 data. A rollup needs the updated executable before it can process V2 accounts.
+4. Finish a new match and sign **Commit result**. Check confirmation and inspect the account with `solana account --url devnet MATCH_PUBLIC_ADDRESS`. Expect ownership by the game program and 196 bytes of V2 data. The rollup must also see the upgraded program for new code to take effect.
 5. Optionally test a friend match. Each wallet selects a team. The guest joins through **Resume** and locks a lineup before the opening roll. Both clients must use the same MagicBlock endpoint.
+
+### 4. Test cards and a cup
+
+1. Win a devnet match, commit it and choose **Claim hero card**. Confirm that the edition appears under **Cards** after a refresh.
+2. Use [Circle’s faucet](https://faucet.circle.com/) to get Solana devnet USDC. In **Cups → Sponsor a cup**, fund a small pool. Allow an hour for the first trial. Copy the cup address.
+3. Use a second devnet wallet with test SOL on the same MagicBlock endpoint. Choose a squad, open the cup and enter free. Commit a victory and post the score before the deadline.
+4. After the deadline, open the cup and choose **Finalize pool**. Check the winner's USDC balance. If no win was posted, check the sponsor's refund. See the [tournament rules](README.md#free-entry-cups).
+
+Test tokens have no cash value. Deploying the program does not create or fund a cup.
 
 The preflight verifies the base-chain binary. Live rollup execution, VRF callbacks and settlement require the separate gameplay checks above.

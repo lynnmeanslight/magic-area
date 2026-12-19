@@ -147,6 +147,21 @@ export function Guide({
               press Commit result and wait for confirmation on devnet.
             </div>
           </div>
+          <div className="lesson">
+            <Swords />
+            <div>
+              <b>5. Collect a champion</b>After a knockout or points win, claim one hero from your
+              squad. Win by round six for a foil. Use Cards to view or send editions.
+            </div>
+          </div>
+          <div className="lesson">
+            <Users />
+            <div>
+              <b>6. Enter a free cup</b>Open Cups in the lobby. Play one CPU run, commit the win and
+              post it before time runs out. Anyone can finalize the prize after the deadline. Devnet
+              USDC has no cash value.
+            </div>
+          </div>
           <button className="secondary" onClick={onWallet}>
             Open wallet menu
           </button>

@@ -1,6 +1,7 @@
 #![allow(unexpected_cfgs)]
 mod arena;
 mod game;
+mod prizes;
 use ephemeral_rollups_sdk::{
     consts::*,
     cpi::{delegate_account, undelegate_account, DelegateAccounts, DelegateConfig},
@@ -12,14 +13,10 @@ use ephemeral_vrf_sdk::{
     types::SerializableAccountMeta,
 };
 use solana_program::{
-    account_info::AccountInfo,
-    entrypoint,
-    program::invoke_signed,
-    program_error::ProgramError,
+    account_info::AccountInfo, entrypoint, program::invoke_signed, program_error::ProgramError,
     pubkey::Pubkey,
-    sysvar::{rent::Rent, Sysvar},
 };
-use solana_system_interface::{instruction::create_account, program::ID as SYSTEM};
+use solana_system_interface::program::ID as SYSTEM;
 use ProgramError::{InvalidAccountData as Invalid, InvalidArgument as Bad};
 type Result = std::result::Result<(), ProgramError>;
 entrypoint!(process_instruction);
@@ -50,7 +47,21 @@ fn process_instruction(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> Result {
     if !signer.is_signer {
         return Err(ProgramError::MissingRequiredSignature);
     }
-    if ix.first() == Some(&0) {
+    match ix {
+        [8, hero] => return prizes::collect(id, a, *hero),
+        [9, ..] => return prizes::sponsor(id, a, ix),
+        [10] => return prizes::submit(id, a),
+        [11] => return prizes::finalize(id, a),
+        _ => (),
+    }
+    if matches!(ix.first(), Some(0 | 12)) {
+        let (extra, seed) = if ix[0] == 12 {
+            let (pool, accounts) = extra.split_last().ok_or(Bad)?;
+            prizes::enter(id, pool, signer.key, ix)?;
+            (accounts, pool.key.as_ref())
+        } else {
+            (extra, ix.get(1..9).ok_or(Bad)?)
+        };
         // Create and delegate atomically. Nonce permits concurrent matches.
         let [owner_program, buffer, delegation_record, delegation_metadata, delegation_program, system_program] =
             extra
@@ -70,21 +81,18 @@ fn process_instruction(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> Result {
         {
             return Err(Bad);
         }
-        let seeds: &[&[u8]] = &[b"arena", signer.key.as_ref(), &ix[1..9]];
+        let seeds: &[&[u8]] = &[b"arena", signer.key.as_ref(), seed];
         let (key, bump) = Pubkey::find_program_address(seeds, id);
         if key != *pda.key {
             return Err(ProgramError::InvalidSeeds);
         }
-        invoke_signed(
-            &create_account(
-                signer.key,
-                &key,
-                Rent::get()?.minimum_balance(size),
-                size as u64,
-                id,
-            ),
-            &[signer.clone(), pda.clone(), system_program.clone()],
-            &[&[seeds[0], seeds[1], seeds[2], &[bump]]],
+        prizes::create(
+            signer,
+            pda,
+            system_program,
+            id,
+            size,
+            &[seeds[0], seeds[1], seeds[2], &[bump]],
         )?;
         {
             let mut d = pda.try_borrow_mut_data()?;
@@ -103,7 +111,7 @@ fn process_instruction(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> Result {
             },
             seeds,
             DelegateConfig {
-                validator: Some(Pubkey::new_from_array(ix[41..].try_into().unwrap())),
+                validator: Some(Pubkey::new_from_array(ix[41..73].try_into().unwrap())),
                 commit_frequency_ms: 60_000,
             },
         );
@@ -156,6 +164,9 @@ fn process_instruction(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> Result {
                     return Err(Bad);
                 }
                 board[21] = 2 - side;
+                if d.len() == arena::V2 {
+                    d[195] = 2;
+                } // Forfeits are ineligible for cards.
             }
             arena::save(&mut d, board);
             drop(d);

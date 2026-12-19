@@ -26,7 +26,7 @@ async function check() {
   const executable = data.subarray(45)
   console.log('Devnet program', target.toBase58())
   console.log('Upgrade authority', authority ?? 'none (immutable)')
-  console.log('Capacity', executable.length, 'bytes. V2 needs', local.length, 'bytes.')
+  console.log('Capacity', executable.length, 'bytes. V3 needs', local.length, 'bytes.')
   if (executable.length < local.length)
     console.log('Additional bytes required', local.length - executable.length)
   const current =
@@ -34,8 +34,8 @@ async function check() {
     executable.subarray(local.length).every((n) => n === 0)
   console.log(
     current
-      ? 'V2 verified. Deployed code matches the checked-in binary.'
-      : 'Deployed code differs from the checked-in V2 binary.',
+      ? 'V3 verified. Deployed code matches the checked-in binary.'
+      : 'Deployed code differs from the checked-in V3 binary.',
   )
   if (process.argv.includes('--verify') && !current) process.exitCode = 1
   const expected = process.argv.find((x) => x.startsWith('--authority='))

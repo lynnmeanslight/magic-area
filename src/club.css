@@ -1,0 +1,466 @@
+dialog.clubDialog {
+  width: min(730px, 95%);
+  background: radial-gradient(ellipse at 25% 0, #432a6a, transparent 55%), #131029;
+}
+.clubDialog h2 {
+  margin-bottom: 14px;
+}
+.club {
+  font-size: 16px;
+}
+.club p {
+  color: #ddd9f6;
+  font-size: 15px;
+  line-height: 1.36;
+}
+.club .error,
+.club .success {
+  max-width: 100%;
+  margin: 12px 0 0;
+  overflow-wrap: anywhere;
+}
+.club .success {
+  font-size: 15px;
+  padding: 12px;
+  color: #6bffbc;
+  background: #113333;
+  border-radius: 9px;
+}
+.club .smallInfo {
+  font-size: 13px;
+  color: #c6bedc;
+  margin-bottom: 14px;
+}
+.club .primary {
+  overflow-wrap: anywhere;
+}
+.clubBar,
+.clubBar > strong,
+.clubBar > span,
+.lookup,
+.durations,
+.cupRow,
+.standings > div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.clubBar {
+  justify-content: space-between;
+  font: 700 18px var(--label);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 6px 0;
+}
+.clubBar > span,
+.clubBar button {
+  font-size: 16px;
+  color: #d8cdff;
+}
+.clubBar button {
+  color: var(--gold);
+}
+.clubBar button:disabled {
+  opacity: 0.6;
+}
+.clubBar button:hover {
+  color: white;
+}
+.club .lookup {
+  margin-top: 16px;
+}
+.lookup input {
+  margin: 0;
+  min-width: 0;
+}
+.lookup button,
+.durations button,
+.copyCup {
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #3d3265;
+}
+.durations {
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+.durations button {
+  flex: 1;
+  padding: 9px 7px;
+}
+.durations [aria-pressed='true'] {
+  color: #140722;
+  background: var(--gold);
+}
+.eventSplash {
+  display: flex;
+  align-items: center;
+  position: relative;
+  isolation: isolate;
+  gap: 12px;
+  padding: 22px;
+  border-radius: 14px;
+  overflow: hidden;
+  margin: 14px 0 20px;
+  background:
+    linear-gradient(95deg, #15102ce6 10%, #2d114456),
+    var(--arena-art) center 48% / cover;
+  border: 1px solid #a783ea85;
+}
+.eventSplash h3 {
+  font-size: clamp(25px, 4vw, 34px);
+  text-shadow: 1px 3px #090418;
+  margin: 8px 0;
+}
+.eventSplash p {
+  max-width: 310px;
+  margin: 0;
+  color: white;
+}
+.opponents {
+  display: flex;
+  flex: 0 0 42%;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 7px #1007239c);
+}
+.opponents .portrait {
+  width: 40%;
+  border-radius: 10%;
+  border: 3px solid #0e0c1d;
+  outline: 2px solid #fa77bb;
+  rotate: -11deg;
+}
+.opponents .portrait:nth-child(2) {
+  margin: 0 -9%;
+  z-index: 1;
+  rotate: 0deg;
+  scale: 1.14;
+  outline-color: var(--gold);
+}
+.opponents .portrait:nth-child(3) {
+  rotate: 10deg;
+}
+.cupRow {
+  justify-content: flex-start;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #49316e85, #1d163a);
+  border: 1px solid #9f7cf85e;
+  padding: 14px;
+  width: 100%;
+  margin: 9px 0;
+  text-align: left;
+}
+button.cupRow:hover {
+  border-color: var(--gold);
+}
+.cupIcon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: #271e43;
+  color: var(--gold);
+  border-radius: 12px;
+}
+.cupRow strong {
+  display: block;
+  font: 28px/1.12 var(--comic);
+  letter-spacing: 0.04em;
+  color: var(--gold);
+}
+.cupRow b {
+  margin-left: auto;
+  color: #7affdf;
+  font: 700 20px var(--label);
+  font-variant-numeric: tabular-nums;
+}
+.cupRow small {
+  display: block;
+  color: #d1cae1;
+}
+.copyCup {
+  padding: 6px 12px;
+  margin-bottom: 6px;
+  font-size: 15px;
+}
+.standings {
+  max-height: 220px;
+  overflow-y: auto;
+}
+.standings > div {
+  border-bottom: 1px solid #fffeff1f;
+  padding: 8px;
+  color: #d6cfef;
+  font-size: 15px;
+}
+.standings b {
+  width: 28px;
+  color: var(--gold);
+}
+.standings > div > span {
+  margin-left: auto;
+}
+.albumGrid,
+.chooseCard {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin: 20px 0 4px;
+}
+.chooseCard {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+.club .albumGrid button:disabled {
+  opacity: 0.87;
+  filter: saturate(0.65);
+}
+.albumGrid button,
+.chooseCard button {
+  min-width: 0;
+  border-radius: 14px;
+}
+.tradingCard {
+  width: 100%;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 0.78;
+  border: 3px solid #797190;
+  border-radius: 12px;
+  box-shadow:
+    0 4px #070518,
+    0 5px 9px #05041d86;
+  background: #18152b;
+  font-size: 14px;
+  transform: rotate(-1deg);
+  transition: transform 0.18s;
+}
+.tradingCard.owned,
+.chooseCard .tradingCard {
+  border-color: #65e4ff;
+}
+.tradingCard.foil {
+  border-color: #ffdf40;
+  box-shadow: 0 0 18px #ffb91d57;
+}
+.tradingCard.foil:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    116deg,
+    transparent 24%,
+    #aff1ff70 41%,
+    #d189ef5e 45%,
+    #fffffc60 50%,
+    transparent 60%
+  );
+  background-size: 230% 100%;
+  animation: foil 4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes foil {
+  from {
+    background-position: 180%;
+  }
+  to {
+    background-position: -70%;
+  }
+}
+.tradingCard .portrait {
+  width: 100%;
+}
+.tradingCard > div {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 24% 2px 9%;
+  background: linear-gradient(transparent, #0e0822ed 50%, #100e24);
+  text-align: center;
+}
+.tradingCard strong {
+  display: block;
+  font: clamp(16px, 3vw, 25px)/1 var(--comic);
+  letter-spacing: 0.03em;
+  color: white;
+}
+.tradingCard .role {
+  font-size: 13px;
+  margin-top: 7px;
+  justify-content: center;
+}
+.cardNo,
+.stamp,
+.foilTag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0c0b1fe3;
+  border-radius: 5px;
+  font: 700 13px var(--label);
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  padding: 3px 6px;
+  color: white;
+}
+.stamp {
+  left: auto;
+  right: 5px;
+  padding: 5px;
+}
+.stamp svg {
+  height: 14px;
+  width: 14px;
+}
+.owned .stamp {
+  color: #7dfbea;
+}
+.foilTag {
+  top: 20%;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+.chooseCard [aria-pressed='true'] {
+  outline: 4px solid var(--gold);
+  outline-offset: 4px;
+}
+.club button:not(:disabled):hover .tradingCard {
+  transform: translateY(-3px) rotate(1deg);
+}
+.editionDetail {
+  display: flex;
+  align-items: center;
+  gap: 6%;
+  padding: 12px 0;
+}
+.editionDetail .tradingCard {
+  flex: 0 0 39%;
+}
+@media (max-width: 600px) {
+  .clubDialog section {
+    padding: 20px 15px;
+  }
+  .club .eyebrow {
+    font-size: 13px;
+  }
+  .clubBar {
+    font-size: 16px;
+  }
+  .clubBar > span,
+  .clubBar button {
+    font-size: 14px;
+  }
+  .club p {
+    font-size: 14px;
+  }
+  .albumGrid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .chooseCard {
+    gap: 10px;
+  }
+  .tradingCard {
+    border-width: 2px;
+    aspect-ratio: 0.72;
+  }
+  .tradingCard strong {
+    font-size: clamp(12px, 3.7vw, 21px);
+  }
+  .tradingCard .role {
+    font-size: 10px;
+    letter-spacing: 0;
+    margin-top: 4px;
+    gap: 2px;
+  }
+  .tradingCard .role svg {
+    width: 11px;
+    height: 11px;
+  }
+  .cardNo,
+  .stamp,
+  .foilTag {
+    padding: 2px 4px;
+    font-size: 10px;
+    top: 3px;
+    left: 3px;
+  }
+  .stamp {
+    right: 3px;
+    left: auto;
+  }
+  .stamp svg {
+    width: 10px;
+    height: 12px;
+  }
+  .foilTag {
+    top: 20%;
+  }
+  .eventSplash {
+    padding: 13px 11px;
+  }
+  .eventSplash .opponents {
+    flex-basis: 33%;
+  }
+  .eventSplash .portrait {
+    border-width: 1px;
+  }
+  .cupRow {
+    padding: 11px 9px;
+    gap: 7px;
+  }
+  .cupRow small {
+    font-size: 12px;
+  }
+  .cupRow strong {
+    font-size: 21px;
+  }
+  .cupRow b {
+    font-size: 16px;
+  }
+  .cupIcon {
+    width: 28px;
+    height: 36px;
+  }
+  .club .primary {
+    font-size: 21px;
+  }
+  .durations {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .durations button {
+    padding: 8px 4px;
+  }
+  .lookup input {
+    font-size: 14px;
+  }
+}
+@media (max-width: 390px) {
+  .cupIcon {
+    display: none;
+  }
+  .standings > div {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .club .smallInfo {
+    font-size: 12px;
+  }
+}
+
+.cupRow > span:not(.cupIcon) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cupRow b {
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tradingCard.foil:after {
+    animation: none;
+    background-position: 50%;
+  }
+}

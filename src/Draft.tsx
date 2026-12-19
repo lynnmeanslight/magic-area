@@ -24,6 +24,7 @@ export function Draft({
   difficulty,
   inspect,
   rewards,
+  heroes,
 }: {
   profile: Profile
   select: (team: number[]) => void
@@ -32,6 +33,7 @@ export function Draft({
   difficulty: (easy: boolean) => void
   inspect: (i: number) => void
   rewards: () => void
+  heroes: () => void
 }) {
   const [slot, setSlot] = useState(0)
   const [focus, setFocus] = useState(profile.team[0])
@@ -157,6 +159,10 @@ export function Draft({
             <span>
               +15 <Star fill="currentColor" />
             </span>
+          </button>
+          <button onClick={heroes}>
+            <Info size={16} />
+            Hero intel
           </button>
           <button
             onClick={() => {

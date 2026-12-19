@@ -39,7 +39,7 @@ export async function connect() {
 export type Player = Awaited<ReturnType<typeof connect>>
 const queue = new PublicKey('5hBR571xnXppuCPveTrctfTU7tJLSN94nq7kv7FRK5Tc')
 const vrf = new PublicKey('Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz')
-const meta = (pubkey: PublicKey, isWritable = false, isSigner = false) => ({
+export const meta = (pubkey: PublicKey, isWritable = false, isSigner = false) => ({
   pubkey,
   isWritable,
   isSigner,
@@ -51,10 +51,10 @@ export function createIx(
   guest: PublicKey,
   validator: PublicKey,
   nonce: Uint8Array,
-  v2?: { roster: number[]; session: PublicKey },
+  v2?: { roster: number[]; session: PublicKey; cup?: PublicKey },
 ) {
   const match = PublicKey.findProgramAddressSync(
-    [Buffer.from('arena'), host.toBuffer(), nonce],
+    [Buffer.from('arena'), host.toBuffer(), v2?.cup?.toBuffer() ?? nonce],
     programId,
   )[0]
   const ix = new TransactionInstruction({
@@ -68,9 +68,10 @@ export function createIx(
       meta(delegationMetadataPdaFromDelegatedAccount(match), true),
       meta(DELEGATION_PROGRAM_ID),
       meta(SystemProgram.programId),
+      ...(v2?.cup ? [meta(v2.cup, true)] : []),
     ],
     data: Buffer.from([
-      0,
+      v2?.cup ? 12 : 0,
       ...nonce,
       ...guest.toBytes(),
       ...validator.toBytes(),
@@ -100,12 +101,18 @@ export function matchIx(programId: PublicKey, player: PublicKey, match: PublicKe
   })
 }
 const endpoint = import.meta.env?.VITE_ER_RPC || 'https://devnet-as.magicblock.app'
-const base = new Connection(
+export const base = new Connection(
   import.meta.env?.VITE_SOLANA_RPC || 'https://api.devnet.solana.com',
   'confirmed',
 )
 const er = new Connection(endpoint, 'confirmed')
-async function send(conn: Connection, p: Player, ix: TransactionInstruction, key?: Keypair) {
+async function send(
+  conn: Connection,
+  p: Player,
+  ix: TransactionInstruction,
+  key?: Keypair,
+  before: TransactionInstruction[] = [],
+) {
   if (
     key &&
     (conn !== er || ![1, 2].includes(ix.data[0]) || !key.publicKey.equals(ix.keys[0].pubkey))
@@ -114,6 +121,7 @@ async function send(conn: Connection, p: Player, ix: TransactionInstruction, key
   const latest = await conn.getLatestBlockhash()
   const tx = new Transaction({ feePayer: key?.publicKey ?? p.key, ...latest }).add(
     ComputeBudgetProgram.setComputeUnitLimit({ units: 500000 }),
+    ...before,
     ix,
   )
   if (key) tx.sign(key)
@@ -127,6 +135,25 @@ async function send(conn: Connection, p: Player, ix: TransactionInstruction, key
   }
   throw Error('Confirmation timed out. Check your match before retrying. ' + signature)
 }
+export async function assertDevnet() {
+  if (!(await base.getGenesisHash()).startsWith('EtWTRABZaYq6iMfeYKouRu166VU2xqa1'))
+    throw Error('Expected Solana devnet.')
+}
+export async function transact(p: Player, instructions: TransactionInstruction[]) {
+  await assertDevnet()
+  if (!instructions.length) throw Error('No action selected.')
+  return send(base, p, instructions[instructions.length - 1], undefined, instructions.slice(0, -1))
+}
+export async function validatorIdentity() {
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getIdentity', params: [] }),
+  })
+  const { result } = await response.json()
+  if (!result?.identity) throw Error('Could not identify the MagicBlock validator.')
+  return new PublicKey(result.identity)
+}
 export async function openMatch(
   p: Player,
   id: string,
@@ -135,10 +162,10 @@ export async function openMatch(
   onAddress: (s: string) => void,
   roster: number[],
   useSession: boolean,
+  cup?: { address: string; validator: string },
 ) {
   const program = new PublicKey(id)
-  if (!(await base.getGenesisHash()).startsWith('EtWTRABZaYq6iMfeYKouRu166VU2xqa1'))
-    throw Error('Expected Solana devnet.')
+  await assertDevnet()
   if (!(await base.getAccountInfo(program))?.executable)
     throw Error('Game program is not deployed on devnet at this address.')
   let match: PublicKey
@@ -149,20 +176,20 @@ export async function openMatch(
   } else {
     const guest = opponent ? new PublicKey(opponent) : PublicKey.default
     if (guest.equals(p.key)) throw Error('Enter a different opponent wallet.')
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getIdentity', params: [] }),
-    })
-    const { result } = await response.json()
-    if (!result?.identity) throw Error('Could not identify the MagicBlock validator.')
+    const validator = await validatorIdentity()
+    if (cup && cup.validator !== validator.toBase58())
+      throw Error('This cup uses another MagicBlock validator. Check your VITE_ER_RPC setting.')
     const init = createIx(
       program,
       p.key,
       guest,
-      new PublicKey(result.identity),
+      validator,
       crypto.getRandomValues(new Uint8Array(8)),
-      { roster, session: key?.publicKey ?? PublicKey.default },
+      {
+        roster,
+        session: key?.publicKey ?? PublicKey.default,
+        cup: cup ? new PublicKey(cup.address) : undefined,
+      },
     )
     match = init.match
     onAddress(match.toBase58())
